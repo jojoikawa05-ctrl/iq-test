@@ -281,7 +281,7 @@ VIDEOS = {
         outro="How many did you get? Comment your score, and follow for a new brain test every day!",
         puzzles=[
             P(level="EASY", sub="Find the odd emoji",
-              custom=odd_one_out("😐", "😑", pos=(2, 4), cell=120, gy=470), answer="FOUND IT?", answer_y=1290, reveal_shift=0,
+              custom=odd_one_out("😐", "😑", pos=(2, 4), cell=120, gy=470), answer="FOUND IT?", answer_y=1345, reveal_shift=0,
               say_q="Level one. Find the odd emoji.",
               say_a="Here it is! Did you spot it in time?"),
             P(level="MEDIUM", sub="Solve the fruit equation",

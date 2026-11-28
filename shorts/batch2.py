@@ -15,7 +15,7 @@ def seq(a, b):          # two-row number sequence
 
 def odd(base, oddc, pos):
     return dict(custom=odd_one_out(base, oddc, pos=pos, cell=120, gy=470),
-                answer="FOUND IT?", answer_y=1290, reveal_shift=0, explain=[])
+                answer="FOUND IT?", answer_y=1345, reveal_shift=0, explain=[])
 
 def text(lines, last):
     return dict(rows=[[l] for l in lines] + [last], row_size=62, row_gap=105)
