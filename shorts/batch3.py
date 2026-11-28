@@ -248,7 +248,7 @@ single("s17", 0, "GENIUS ONLY", "Genius level only.", "Genius Level Pattern: 1, 
 single("s18", 2, "BALANCE THE SCALE", "Balance the scale.", "How Many Fish Balance A Shark? 🦈",
        "Fish, octopus and shark on a scale. How many fish? 👇 #mathpuzzle #emojiquiz #logic #iqtest #shorts",
        balanceP("MEDIUM", [["🐟", "🐟", "🐟", "=", "🐙"], ["🐙", "🐙", "=", "🦈"]], "🦈", "🐟", "6 FISH",
-                [["🐙", "= 3", "🐟"], "🦈 = 2 × 3 = 6"],
+                [["🐙", "= 3", "🐟"], ["🦈", "= 2 × 3 = 6", "🐟"]],
                 "Six fish. One octopus is three fish, and a shark is two octopuses."))
 single("s19", 1, "MOST SAY 1", "Most people say one.", "3 Apples, Take Away 2. How Many Do You Have? 🍎",
        "Most people say 1. Read the question again! 👇 #trickquestion #riddles #math #iqtest #puzzle #shorts",
