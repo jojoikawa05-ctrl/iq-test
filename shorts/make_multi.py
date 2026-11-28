@@ -64,6 +64,8 @@ def draw_caption(im, chunks, t, cache):
 
 # ------------------------------------------------------------- video builder
 def build(video, out_path, workdir):
+    global TIMER
+    TIMER = video.get("timer", 5)
     lines, events = [], []          # lines: (start, audio)
     segs = []
     t = 0.0
@@ -113,7 +115,8 @@ def build(video, out_path, workdir):
     n = len(segs)
     for s in segs:
         p = s["p"]
-        s["level"] = text_sprite(f"LEVEL {segs.index(s) + 1}/{n}  •  {p['level']}", FONT_BLACK, 50,
+        lvl = f"LEVEL {segs.index(s) + 1}/{n}  •  {p['level']}" if n > 1 else f"{p['level']} LEVEL"
+        s["level"] = text_sprite(lvl, FONT_BLACK, 50,
                                  fill=LEVEL_COL[p["level"]], stroke=7)
         s["sub"] = fit(text_sprite(p["sub"], FONT_BOLD, 50, stroke=7))
         s["rows"] = [fit(row_sprite(r, p.get("row_size", 110), gap=p.get("row_word_gap", 18)), 960)
@@ -125,13 +128,21 @@ def build(video, out_path, workdir):
         s["expl"] = [fit(row_sprite(l, 52, gap=12, path=FONT_BOLD, stroke=7) if isinstance(l, list)
                          else text_sprite(l, FONT_BOLD, 52, stroke=7)) for l in p.get("explain", [])]
         s["custom"] = p.get("custom")
+        if "answer_y" not in p and not s["custom"]:      # automatic layout
+            nr, gap = len(s["rows"]), s["row_gap"]
+            top = p.get("puzzle_top") or max(470, int(840 - nr * gap / 2))
+            bottom = top + nr * gap + 45
+            ne = len(s["expl"])
+            max_ans = 1320 - 76 * max(0, ne - 1) if ne else 1400
+            shift = max(0, min(bottom + 140 - max_ans, top - 45 - 285))
+            p["puzzle_top"], p["reveal_shift"], p["answer_y"] = top, shift, bottom - shift + 140
         if s["custom"]:
             s["cstate"] = s["custom"]["setup"]()
     ans_label = text_sprite("ANSWER", FONT_BOLD, 50, stroke=6)
     comment = text_sprite("Comment your answer!", FONT_BLACK, 60, fill=CYAN, stroke=9)
     nums = {k: text_sprite(str(k), FONT_BLACK, 150, fill=WHITE if k > 3 else RED, stroke=10) for k in range(TIMER + 1)}
-    cta1 = text_sprite("How many did", FONT_BLACK, 80, fill=YELLOW, stroke=10)
-    cta1b = text_sprite("you get right?", FONT_BLACK, 80, fill=YELLOW, stroke=10)
+    cta1 = text_sprite("How many did" if n > 1 else "Did you get", FONT_BLACK, 80, fill=YELLOW, stroke=10)
+    cta1b = text_sprite("you get right?" if n > 1 else "it right?", FONT_BLACK, 80, fill=YELLOW, stroke=10)
     scores = [text_sprite(f"{k}/{n}", FONT_BLACK, 90, fill=c, stroke=10)
               for k, c in zip(range(n + 1), [RED, (255, 140, 60), YELLOW, GREEN, GREEN])]
     cta2 = text_sprite("Follow for a new brain test daily", FONT_BOLD, 52, stroke=7)
@@ -150,7 +161,7 @@ def build(video, out_path, workdir):
             out_k = ease_out((t - (seg["end"] - 0.25)) / 0.25)       # slide out
             dx = -out_k * W
             # progress dots
-            for j in range(n):
+            for j in range(n if n > 1 else 0):
                 cx = W / 2 + (j - (n - 1) / 2) * 56
                 col = GREEN if segs[j]["end"] <= t else (YELLOW if segs[j] is seg else (255, 255, 255, 90))
                 ImageDraw.Draw(im).ellipse((cx - 14, 236, cx + 14, 264), fill=col)
@@ -190,8 +201,10 @@ def build(video, out_path, workdir):
             k = t - outro["start"]
             paste_center(im, cta1, W / 2, 600, ease_out_back(k / 0.4))
             paste_center(im, cta1b, W / 2, 700, ease_out_back((k - 0.1) / 0.4))
+            if n == 1:
+                scores = [emoji_img("✅", 150), emoji_img("❌", 150)]
             for j, sp in enumerate(scores):
-                cx = W / 2 + (j - n / 2) * 220
+                cx = W / 2 + (j - (len(scores) - 1) / 2) * 220
                 paste_center(im, sp, cx, 880, ease_out_back((k - 0.3 - j * 0.12) / 0.4))
             paste_center(im, cta2, W / 2, 1060, ease_out_back((k - 0.8) / 0.4))
             paste_center(im, emoji_img("🧠", 190), W / 2, 1270,
@@ -199,7 +212,7 @@ def build(video, out_path, workdir):
         draw_caption(im, chunks, t, cap_cache)
         proc.stdin.write(im.convert("RGB").tobytes())
     proc.stdin.close(); proc.wait()
-    return duration
+    return duration, [s["reveal"] + 3.0 for s in segs]
 
 # ------------------------------------------------------------- content
 def P(**kw):
@@ -294,6 +307,6 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     for vid in ids:
         wd = os.path.join(out, ".tmp_" + vid); os.makedirs(wd, exist_ok=True)
-        d = build(VIDEOS[vid], os.path.join(out, vid + ".mp4"), wd)
+        d, _ = build(VIDEOS[vid], os.path.join(out, vid + ".mp4"), wd)
         os.remove(os.path.join(wd, "a.wav")); os.rmdir(wd)
         print(f"done {vid} {d:.1f}s", flush=True)
