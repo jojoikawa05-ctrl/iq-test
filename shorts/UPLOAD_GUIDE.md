@@ -54,3 +54,30 @@ Comment your answer before the reveal 👇
 python3 make_shorts.py out            # все
 python3 make_shorts.py out 01_fruit_equation   # одно
 ```
+
+---
+
+# 🎙 Озвученные Shorts — 3 уровня в одном видео (m01–m03)
+
+Генерация: `./setup_tts.sh` (один раз), затем `python3 make_multi.py out`
+
+## m01_3_levels.mp4
+**Title:** Only 2% Can Solve All 3 🧠 IQ Test #shorts
+**Description:**
+3 levels: easy, medium, HARD. How many can you solve? 🤯
+Comment your score below 👇 Follow for a new brain test every day!
+#iqtest #brainteaser #puzzle #math #genius #shorts
+
+## m02_3_levels.mp4
+**Title:** Are You Smarter Than 95% Of People? 🤔 #shorts
+**Description:**
+Number pattern, the bat & ball trick, and the math problem that broke the internet.
+Comment your score 👇
+#iqtest #riddles #mathproblem #logic #brainteaser #shorts
+
+## m03_3_levels.mp4
+**Title:** Test Your Brain: 3 Levels 🧩 Can You Pass? #shorts
+**Description:**
+Find the odd emoji, solve the fruit equation, and avoid the IQ trap!
+How many did you get? 👇
+#braintest #emojipuzzle #iqtest #puzzle #trickquestion #shorts

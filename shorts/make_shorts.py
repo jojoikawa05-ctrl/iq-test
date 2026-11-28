@@ -141,7 +141,7 @@ def draw_background(bgdata, t):
     return im
 
 # ---------------------------------------------------------------- audio
-def synth_audio(duration, events, seed=0):
+def synth_audio(duration, events, seed=0, voice=None, music_vol=1.0):
     n = int(duration * SR)
     out = np.zeros(n)
     tt = np.arange(n) / SR
@@ -165,6 +165,12 @@ def synth_audio(duration, events, seed=0):
                 break
             st = tt[ns:ne] - tt[ns]
             out[ns:ne] += 0.03 * np.exp(-st * 9) * np.sin(2 * np.pi * f * st)
+    out *= music_vol
+    if voice is not None:
+        v = np.zeros(n); m = min(n, len(voice)); v[:m] = voice[:m]
+        env = np.convolve(np.abs(v) > 0.01, np.ones(int(0.3 * SR)) / (0.3 * SR), mode="same")
+        out *= 1 - 0.65 * np.clip(env * 4, 0, 1)
+        out += v
     def add(start, sig):
         s = int(start * SR)
         e = min(n, s + len(sig))
@@ -302,20 +308,21 @@ def render_short(p, out_path, workdir):
     proc.wait()
 
 # ---------------------------------------------------------------- odd-one-out custom puzzle
-def odd_one_out(base, odd, cols=7, rows_n=6, pos=(4, 3), seed=1):
-    cell = 130
+def odd_one_out(base, odd, cols=7, rows_n=6, pos=(4, 3), seed=1, cell=130, gy=400):
     gx = (W - cols * cell) / 2
-    gy = 400
     def setup():
         return {"b": emoji_img(base, 104), "o": emoji_img(odd, 104)}
-    def draw(im, t, st, shift):
+    def draw(im, t, st, shift, reveal=None):
+        T_REVEAL_ = T_REVEAL if reveal is None else reveal
         for r in range(rows_n):
             for c in range(cols):
                 k = ease_out_back((t - 0.2 - (r + c) * 0.035) / 0.35)
                 sp = st["o"] if (c, r) == pos else st["b"]
+                if cell != 130:
+                    sp = sp.resize((int(sp.width * cell / 130), int(sp.height * cell / 130)))
                 paste_center(im, sp, gx + c * cell + cell / 2, gy + r * cell + cell / 2, k)
-        if t >= T_REVEAL:
-            k = ease_out_back((t - T_REVEAL) / 0.4)
+        if t >= T_REVEAL_:
+            k = ease_out_back((t - T_REVEAL_) / 0.4)
             cx, cy = gx + pos[0] * cell + cell / 2, gy + pos[1] * cell + cell / 2
             rad = 78 * k
             if rad > 2:
