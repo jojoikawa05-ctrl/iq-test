@@ -44,29 +44,53 @@ def batch2_items():
     return [(f"{i:02d}_{vid}.mp4", batch2.V[vid]["title"], batch2.V[vid]["desc"])
             for i, vid in enumerate(batch2.ORDER, 1)]
 
-def organize(no, start, src, items, dest_root, git=True):
+SLOTS = {1: "13:00 Нью-Йорк / 21:00 МСК", 2: "17:00 Нью-Йорк / 01:00 МСК"}
+
+def organize(no, start, items, dest_root, per_day=2, git=True):
+    """items: list of (source path, title, description)."""
     start = dt.date.fromisoformat(start)
-    end = start + dt.timedelta(days=len(items) - 1)
+    end = start + dt.timedelta(days=(len(items) - 1) // per_day)
     folder = os.path.join(dest_root, f"Batch {no:02d} ({start:%d.%m} - {end:%d.%m.%Y})")
     os.makedirs(folder, exist_ok=True)
-    lines = [f"IQuarium — партия {no}: {len(items)} видео, по одному в день\r\n",
-             "Публиковать в 14:00–18:00 по Нью-Йорку (21:00–01:00 МСК)\r\n"]
-    for i, (f, title, desc) in enumerate(items):
-        day = start + dt.timedelta(days=i)
+    lines = [f"IQuarium — партия {no}: {len(items)} видео, по {per_day} в день\r\n"]
+    for i, (s, title, desc) in enumerate(items):
+        day = start + dt.timedelta(days=i // per_day)
+        slot = i % per_day + 1
         desc = pad(desc)
-        name = f"{day:%Y-%m-%d} - {safe_name(title)}.mp4"
-        s, d = os.path.join(src, f), os.path.join(folder, name)
+        name = f"{day:%Y-%m-%d} ({slot}) - {safe_name(title)}.mp4"
+        d = os.path.join(folder, name)
         if git:
             subprocess.run(["git", "mv", s, d], check=True)
         else:
             shutil.copy(s, d)
-        lines.append(f"\r\n==============================\r\n{day:%d.%m.%Y}  |  {name}\r\n\r\n"
-                     f"НАЗВАНИЕ:\r\n{title} #shorts\r\n\r\nОПИСАНИЕ ({len(desc)} символов):\r\n{desc}\r\n")
+        lines.append(f"\r\n==============================\r\n{day:%d.%m.%Y}, видео {slot} ({SLOTS[slot]})\r\n"
+                     f"Файл: {name}\r\n\r\nНАЗВАНИЕ:\r\n{title} #shorts\r\n\r\n"
+                     f"ОПИСАНИЕ ({len(desc)} символов):\r\n{desc}\r\n")
     with open(os.path.join(folder, "ОПИСАНИЯ.txt"), "w", encoding="utf-8-sig") as fh:
         fh.write("".join(lines))
+    if git:
+        subprocess.run(["git", "add", folder], check=True)
     return folder
 
+def batch3_items(src):
+    import batch3
+    return [(os.path.join(src, f"{i:02d}_{vid}.mp4"), batch3.V[vid]["title"], batch3.V[vid]["desc"])
+            for i, vid in enumerate(batch3.ORDER, 1)]
+
 if __name__ == "__main__":
-    no, start, src = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-    items = {1: BATCH1, 2: None}.get(no) or batch2_items()
-    print(organize(no, start, src, items, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "videos")))
+    import glob
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "videos")
+    cmd = sys.argv[1]
+    if cmd == "redate":            # re-date batches 1-2 for 2 videos per day
+        for no, start, meta in [(1, "2026-11-29", BATCH1), (2, "2026-12-03", None)]:
+            old = glob.glob(os.path.join(root, f"Batch {no:02d} *"))[0]
+            files = sorted(glob.glob(os.path.join(old, "*.mp4")))
+            meta = meta or batch2_items()
+            items = [(f, t, d) for f, (_, t, d) in zip(files, meta)]
+            tmp = os.path.join(root, f"_tmp{no}")
+            subprocess.run(["git", "mv", old, tmp], check=True)
+            items = [(os.path.join(tmp, os.path.basename(f)), t, d) for f, t, d in items]
+            subprocess.run(["git", "rm", "-qf", os.path.join(tmp, "ОПИСАНИЯ.txt")], check=True)
+            print(organize(no, start, items, root))
+    elif cmd == "batch3":
+        print(organize(3, sys.argv[2], batch3_items(sys.argv[3]), root, git=False))

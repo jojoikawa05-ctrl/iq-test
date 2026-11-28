@@ -168,7 +168,10 @@ def synth_audio(duration, events, seed=0, voice=None, music_vol=1.0):
     out *= music_vol
     if voice is not None:
         v = np.zeros(n); m = min(n, len(voice)); v[:m] = voice[:m]
-        env = np.convolve(np.abs(v) > 0.01, np.ones(int(0.3 * SR)) / (0.3 * SR), mode="same")
+        L = int(0.3 * SR)
+        c = np.concatenate([[0.0], np.cumsum(np.abs(v) > 0.01)])
+        idx = np.arange(n)
+        env = (c[np.minimum(idx + L // 2, n)] - c[np.maximum(idx - L // 2, 0)]) / L
         out *= 1 - 0.65 * np.clip(env * 4, 0, 1)
         out += v
     def add(start, sig):
@@ -308,8 +311,8 @@ def render_short(p, out_path, workdir):
     proc.wait()
 
 # ---------------------------------------------------------------- odd-one-out custom puzzle
-def odd_one_out(base, odd, cols=7, rows_n=6, pos=(4, 3), seed=1, cell=130, gy=400):
-    gx = (W - cols * cell) / 2
+def odd_one_out(base, odd, cols=7, rows_n=6, pos=(4, 3), seed=1, cell=130, gy=400, cx=None):
+    gx = (W if cx is None else 2 * cx) / 2 - cols * cell / 2
     def setup():
         return {"b": emoji_img(base, 104), "o": emoji_img(odd, 104)}
     def draw(im, t, st, shift, reveal=None):

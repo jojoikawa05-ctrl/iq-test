@@ -145,7 +145,13 @@ def build(video, out_path, workdir):
     cta1b = text_sprite("you get right?" if n > 1 else "it right?", FONT_BLACK, 80, fill=YELLOW, stroke=10)
     scores = [text_sprite(f"{k}/{n}", FONT_BLACK, 90, fill=c, stroke=10)
               for k, c in zip(range(n + 1), [RED, (255, 140, 60), YELLOW, GREEN, GREEN])]
-    cta2 = text_sprite("Follow for a new brain test daily", FONT_BOLD, 52, stroke=7)
+    brand = video.get("brand", False)
+    cta2 = text_sprite("Follow IQuarium for daily tests" if brand else "Follow for a new brain test daily",
+                       FONT_BOLD, 52, stroke=7)
+    logo = row_sprite(["🐠", ("IQuarium", CYAN)], 40, gap=10, path=FONT_BLACK, stroke=6)
+    brng = np.random.default_rng(video["seed"])
+    bubs = [(brng.uniform(30, W - 30), brng.uniform(60, 160), brng.uniform(5, 16), brng.uniform(0, H + 200),
+             brng.uniform(0, 6.28)) for _ in range(22)]
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "medium", "-crf", "20",
@@ -154,10 +160,20 @@ def build(video, out_path, workdir):
     for fi in range(int(duration * FPS)):
         t = fi / FPS
         im = draw_background(bgdata, t)
-        paste_center(im, hook, W / 2, 150, ease_out_back(t / 0.4))
+        if brand:
+            bd = ImageDraw.Draw(im)
+            for (bx0, sp, r, ph, wph) in bubs:
+                by0 = H + 100 - ((t * sp + ph) % (H + 200))
+                bx1 = bx0 + 18 * math.sin(t * 1.5 + wph)
+                bd.ellipse((bx1 - r, by0 - r, bx1 + r, by0 + r), outline=(255, 255, 255, 70), width=3)
+                bd.ellipse((bx1 - r * 0.5, by0 - r * 0.55, bx1 - r * 0.1, by0 - r * 0.15), fill=(255, 255, 255, 90))
+            paste_center(im, logo, W / 2, 52)
+        paste_center(im, hook, W / 2, 150, ease_out_back((t + 1) / 0.4))
         seg = next((s for s in segs if s["start"] <= t < s["end"]), None)
         if seg:
             p, lt = seg["p"], t - seg["start"]
+            off = 1.2 if seg is segs[0] else 0.0      # first frame already shows the puzzle
+            ea = lt + off
             out_k = ease_out((t - (seg["end"] - 0.25)) / 0.25)       # slide out
             dx = -out_k * W
             # progress dots
@@ -166,19 +182,19 @@ def build(video, out_path, workdir):
                 col = GREEN if segs[j]["end"] <= t else (YELLOW if segs[j] is seg else (255, 255, 255, 90))
                 ImageDraw.Draw(im).ellipse((cx - 14, 236, cx + 14, 264), fill=col)
             fade = 1 - ease_out((t - seg["reveal"]) / 0.3)
-            paste_center(im, seg["level"], W / 2 + dx, 320, ease_out_back(lt / 0.4), fade)
-            paste_center(im, seg["sub"], W / 2 + dx, 400, ease_out_back((lt - 0.1) / 0.4), fade)
+            paste_center(im, seg["level"], W / 2 + dx, 320, ease_out_back(ea / 0.4), fade)
+            paste_center(im, seg["sub"], W / 2 + dx, 400, ease_out_back((ea - 0.1) / 0.4), fade)
             rk = ease_out((t - seg["reveal"]) / 0.5)
             shift = -rk * p.get("reveal_shift", 100)
             top = p.get("puzzle_top", 480)
             if seg["rows"]:
                 paste_center(im, seg["panel"], W / 2 + dx, top + seg["panel_h"] / 2 - 45 + shift,
-                             ease_out((lt - 0.15) / 0.35))
+                             ease_out((ea - 0.15) / 0.35))
             for i, r in enumerate(seg["rows"]):
                 paste_center(im, r, W / 2 + dx, top + i * seg["row_gap"] + seg["row_gap"] / 2 - 20 + shift,
-                             ease_out_back((lt - 0.3 - i * 0.25) / 0.4))
+                             ease_out_back((ea - 0.3 - i * 0.25) / 0.4))
             if seg["custom"]:
-                seg["custom"]["draw"](im, lt, seg["cstate"], shift, reveal=seg["reveal"] - seg["start"])
+                seg["custom"]["draw"](im, ea, seg["cstate"], shift, reveal=seg["reveal"] - seg["start"] + off)
             if seg["timer"] <= t < seg["reveal"]:
                 el = t - seg["timer"]
                 left = TIMER - int(el)
@@ -207,7 +223,7 @@ def build(video, out_path, workdir):
                 cx = W / 2 + (j - (len(scores) - 1) / 2) * 220
                 paste_center(im, sp, cx, 880, ease_out_back((k - 0.3 - j * 0.12) / 0.4))
             paste_center(im, cta2, W / 2, 1060, ease_out_back((k - 0.8) / 0.4))
-            paste_center(im, emoji_img("🧠", 190), W / 2, 1270,
+            paste_center(im, emoji_img("🐠" if brand else "🧠", 190), W / 2, 1270,
                          ease_out_back((k - 1.0) / 0.4) * (1 + 0.05 * math.sin(k * 6)))
         draw_caption(im, chunks, t, cap_cache)
         proc.stdin.write(im.convert("RGB").tobytes())
