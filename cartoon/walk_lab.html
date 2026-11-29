@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk Lab</title>
+<style>
+:root{--bg:#18161a;--fg:#eee;--btn:#73333d}
+body{background:var(--bg);color:var(--fg);font:15px system-ui;max-width:980px;margin:0 auto;padding:12px 16px}
+canvas{width:100%;border-radius:12px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+button{padding:9px 14px;background:var(--btn);color:#fff;border:0;border-radius:8px;font:inherit}
+input[type=range]{width:160px}
+</style></head><body>
+<h2 style="margin:6px 0">Walk Lab — IQuarium hero</h2>
+<canvas id="cv" width="960" height="640"></canvas>
+<div class="row">
+<button id="play">Пауза</button><button id="mode">Стоять</button>
+<label>Скорость <input id="spd" type="range" min="0.2" max="1.6" step="0.05" value="1"></label>
+<label>Ракурс <input id="yaw" type="range" min="-180" max="180" value="70"></label>
+<label><input id="spin" type="checkbox"> Вращать</label>
+<label><input id="bones" type="checkbox"> Скелет</label>
+</div>
+<p id="info" style="opacity:.7"></p>
+<script>
+const TAU=Math.PI*2, cv=document.getElementById('cv'), g=cv.getContext('2d');
+const C={ink:'#1b1619',skin:'#f6c8a4',skinD:'#e2a684',hair:'#211b1f',hairHi:'#3a2f35',streak:'#b8202e',
+ jacket:'#6f2631',jacketD:'#561c26',jacketHi:'#86323e',shirt:'#1f1c21',pants:'#2a262c',pantsD:'#1d1a1f',
+ boot:'#1c191d',sole:'#2f2b31',metal:'#cfcac6',bg:'#ece3d9',floor:'#d6cabd'};
+// proportions (~7 heads tall, ground y=0, up = negative)
+const P={r:33,hipY:-186,shY:-310,neckY:-316,headY:-356,thigh:96,shin:94,ankle:12,
+ up:70,fore:64,hipZ:18,shZ:47,stride:150,stance:0.6};
+let yaw=70*Math.PI/180, t=0, last=0, playing=true, walking=true;
+
+// ---------- projection: x forward, y down(neg up), z = character's left
+function pr(p){const s=Math.sin(yaw),c=Math.cos(yaw);return{x:p.x*s+p.z*c,y:p.y,d:p.x*c-p.z*s}}
+const lerp=(a,b,k)=>a+(b-a)*k, ease=u=>u*u*(3-2*u);
+function path(pts,fill,stroke=C.ink,w=3,close=true){g.beginPath();g.moveTo(pts[0].x,pts[0].y);
+ for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);if(close)g.closePath();
+ if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.stroke()}}
+function smooth(pts,fill,stroke=C.ink,w=3){ // closed Catmull-Rom
+ const n=pts.length;g.beginPath();g.moveTo(pts[0].x,pts[0].y);
+ for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];
+  g.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y)}
+ g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.lineJoin='round';g.stroke()}}
+function ell(x,y,a,b,fill,stroke,w=2.5,rot=0){g.beginPath();g.ellipse(x,y,Math.max(.1,a),Math.max(.1,b),rot,0,TAU);
+ if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+function line(a,b,col=C.ink,w=2.5){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.stroke()}
+
+// ---------- tapered tube through 3 points (limb with knee/elbow)
+function tube(a,k,b,w0,w1,w2,fill){
+ const N=(p,q)=>{const dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1;return{x:-dy/l,y:dx/l}};
+ const u=N(a,k),v=N(k,b),m={x:(u.x+v.x)/2,y:(u.y+v.y)/2},ml=Math.hypot(m.x,m.y)||1;m.x/=ml;m.y/=ml;
+ g.beginPath();g.moveTo(a.x+u.x*w0,a.y+u.y*w0);g.quadraticCurveTo(k.x+m.x*w1*1.05,k.y+m.y*w1*1.05,b.x+v.x*w2,b.y+v.y*w2);
+ g.lineTo(b.x-v.x*w2,b.y-v.y*w2);g.quadraticCurveTo(k.x-m.x*w1*1.05,k.y-m.y*w1*1.05,a.x-u.x*w0,a.y-u.y*w0);g.closePath();
+ g.fillStyle=fill;g.fill();g.strokeStyle=C.ink;g.lineWidth=3;g.lineJoin='round';g.stroke()}
+
+// ---------- walk cycle
+function foot(q){ // q: 0 = heel strike of this foot
+ const S=P.stance,D=walking?P.stride:0;
+ if(q<S){const u=q/S;let ang=0;if(u<.12)ang=-.3*(1-u/.12);if(u>.72)ang=.6*ease((u-.72)/.28);
+  return{x:D/2-D*u,lift:0,ang,contact:true}}
+ const u=(q-S)/(1-S),e=ease(u);
+ return{x:-D/2+D*e,lift:(38*Math.sin(Math.PI*u)**1.4)*(walking?1:0),ang:(.6*(1-ease(Math.min(1,u*2.2)))-.3*Math.max(0,(u-.75)/.25))*(walking?1:0),contact:false}}
+function ik(h,a,L1,L2,fwd){ // knee bends toward +x (fwd=1) in sagittal plane
+ let dx=a.x-h.x,dy=a.y-h.y,d=Math.hypot(dx,dy);const m=L1+L2-.5;if(d>m){a={x:h.x+dx/d*m,y:h.y+dy/d*m};dx=a.x-h.x;dy=a.y-h.y;d=m}
+ const ca=(L1*L1+d*d-L2*L2)/(2*L1*d),A=Math.atan2(dy,dx)-fwd*Math.acos(Math.max(-1,Math.min(1,ca)));
+ return{k:{x:h.x+L1*Math.cos(A),y:h.y+L1*Math.sin(A)},a}}
+
+function solve(p){ // returns 3D joints
+ const w=walking?1:0, bob=w*4.5*Math.cos(TAU*2*(p-.06)) + (1-w)*1.5*Math.sin(TAU*p);
+ const hip={x:w*4,y:P.hipY+bob};
+ const J={hip,bob,legs:[],arms:[]};
+ [[p,1],[(p+.5)%1,-1]].forEach(([q,side])=>{const f=foot(q);
+  const heel=Math.max(0,f.ang)*28;
+  const ank={x:f.x,y:-P.ankle-f.lift-heel};
+  const s=ik(hip,ank,P.thigh,P.shin,1);
+  J.legs.push({side,z:side*P.hipZ,hip,knee:s.k,ankle:s.a,ang:f.ang,contact:f.contact,q})});
+ const lean=w*.07, sh={x:hip.x+Math.sin(lean)*(P.hipY-P.shY)*-1*-1, y:P.shY+bob*.85};
+ J.sh=sh;J.lean=lean;
+ [[p,1],[(p+.5)%1,-1]].forEach(([q,side])=>{ // arm opposite to same-side leg
+  const f=-Math.cos(TAU*(q-.06))*w + (1-w)*.04*Math.sin(TAU*p);
+  const a1=.42*f, bend=.22+.42*Math.max(0,f)+.08*(1-w);
+  const S={x:sh.x,y:sh.y+6,z:side*P.shZ};
+  const E={x:S.x+Math.sin(a1)*P.up,y:S.y+Math.cos(a1)*P.up,z:side*(P.shZ+3)};
+  const W={x:E.x+Math.sin(a1+bend)*P.fore,y:E.y+Math.cos(a1+bend)*P.fore,z:side*(P.shZ+5)};
+  J.arms.push({side,S,E,W})});
+ J.head={x:sh.x+6,y:P.headY+bob*.8-1.2*Math.sin(TAU*2*(p-.12))*w,z:0};
+ return J}
+
+// ---------- body parts
+function legDraw(L,far){const P3=o=>pr({x:o.x,y:o.y,z:L.z});
+ const h=P3(L.hip),k=P3(L.knee),a=P3(L.ankle);
+ tube(h,k,a,27,28,31,far?C.pantsD:C.pants);
+ // crease ticks
+ line({x:lerp(h.x,k.x,.5)+3,y:lerp(h.y,k.y,.5)},{x:lerp(h.x,k.x,.6)+1,y:lerp(h.y,k.y,.75)},'#141114',2);
+ bootDraw(L,far)}
+function bootDraw(L,far){ // sagittal boot profile around ankle, rotated by foot angle (around toe on heel-rise)
+ const prof=[[-17,-6],[-17,10],[24,12],[33,6],[31,-5],[14,-10],[2,-16],[-12,-16]];
+ const ca=Math.cos(L.ang),sa=Math.sin(L.ang);
+ const pts=z=>prof.map(([x,y])=>pr({x:L.ankle.x+x*ca-y*sa,y:L.ankle.y+P.ankle-4+x*sa+y*ca-(L.ang>0?-2:0),z:L.z+z}));
+ const n=pts(12),f=pts(-12);
+ // hull of both outlines
+ const all=n.concat(f),cx=all.reduce((s,p)=>s+p.x,0)/all.length,cy=all.reduce((s,p)=>s+p.y,0)/all.length;
+ const hull=convex(all);
+ smooth(hull,far?'#161417':C.boot,C.ink,3);
+ const so=hull.filter(p=>p.y>cy+2);if(so.length>1){so.sort((a,b)=>a.x-b.x);line(so[0],so[so.length-1],C.sole,4)}
+ // lace highlight
+ const tp=pr({x:L.ankle.x+12*ca,y:L.ankle.y-2+12*sa,z:L.z});ell(tp.x,tp.y,3,2,'#3c373e')}
+function convex(P_){const p=P_.slice().sort((a,b)=>a.x-b.x||a.y-b.y),cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+ const lo=[],up=[];for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+ for(const q of p.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function armDraw(A,far){const S=pr(A.S),E=pr(A.E),W=pr(A.W);
+ tube(S,E,W,15,13,13,far?C.jacketD:C.jacket);
+ // rolled cuff
+ const dx=W.x-E.x,dy=W.y-E.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,cu={x:W.x-ux*10,y:W.y-uy*10};
+ path([{x:cu.x-uy*15,y:cu.y+ux*15},{x:cu.x+uy*15,y:cu.y-ux*15},{x:W.x+uy*15+ux*4,y:W.y-ux*15+uy*4},{x:W.x-uy*15+ux*4,y:W.y+ux*15+uy*4}],far?'#4a1720':C.jacketHi,C.ink,2.5);
+ // forearm skin + hand
+ const fa={x:W.x+ux*16,y:W.y+uy*16},hd={x:W.x+ux*30,y:W.y+uy*30};
+ line(W,fa,C.ink,15);line(W,fa,far?C.skinD:C.skin,10);
+ ell(hd.x,hd.y,11,14,far?C.skinD:C.skin,C.ink,2.5,Math.atan2(uy,ux)-Math.PI/2);
+ line({x:hd.x-uy*4+ux*6,y:hd.y+ux*4+uy*6},{x:hd.x-uy*4+ux*12,y:hd.y+ux*4+uy*12},C.ink,1.5);
+ if(A.side===1){const wt={x:W.x+ux*12,y:W.y+uy*12};line({x:wt.x-uy*10,y:wt.y+ux*10},{x:wt.x+uy*10,y:wt.y-ux*10},'#26232a',6);
+  if(!far)ell(wt.x+uy*2,wt.y-ux*2,5,5,C.metal,C.ink,2)}}
+
+function torsoDraw(J){const s=Math.sin(yaw),c=Math.cos(yaw),ac=Math.abs(c),as=Math.abs(s);
+ const lv=[[P.shY-2,48,24],[P.shY+30,47,27],[P.shY+80,45,26],[P.hipY+34,46,27]];
+ const lean=J.lean*(s>=0?1:-1);
+ const L=[],R=[];lv.forEach(([y,wf,ws],i)=>{const yy=y+(i===0?J.bob*.85:J.bob*lerp(.85,1,i/3));
+  const cx=pr({x:J.hip.x+(P.hipY-y)*-0*J.lean+(-y+P.hipY)*0,y:0,z:0}).x+(-(yy-J.hip.y))*Math.sin(J.lean)*s;
+  const hw=wf*ac+ws*as;L.push({x:cx-hw,y:yy});R.push({x:cx+hw,y:yy})});
+ // rounded shoulders
+ const pts=[{x:lerp(L[0].x,R[0].x,.3),y:L[0].y-6},L[0],L[1],L[2],L[3],R[3],R[2],R[1],R[0],{x:lerp(L[0].x,R[0].x,.7),y:R[0].y-6}];
+ smooth(pts,C.jacket,C.ink,3);
+ // shade far side
+ const far=s>=0?1:-1;g.save();g.beginPath();g.moveTo(pts[0].x,pts[0].y);pts.forEach(p=>g.lineTo(p.x,p.y));g.closePath();g.clip();
+ const sx=lerp(L[0].x,R[0].x,.5)+ (s*0) ;
+ g.fillStyle=C.jacketD;g.globalAlpha=.55;g.beginPath();
+ if(c>=0){const ex=s>=0?L:R;g.moveTo(ex[0].x,ex[0].y-10);ex.forEach(p=>g.lineTo(p.x+(s>=0?10+14*as:-10-14*as),p.y));g.lineTo(ex[3].x,ex[3].y+10)}
+ else{g.rect(L[0].x-5,L[0].y-10,R[0].x-L[0].x+10,L[3].y-L[0].y+20)}
+ g.fill();g.globalAlpha=1;g.restore();
+ // front details
+ const mid=i=>({x:lerp(L[i].x,R[i].x,.5),y:L[i].y});
+ if(c>-.05){const fx=i=>pr({x:0,y:0,z:0}).x;const off=i=>lerp(L[i].x,R[i].x,.5)+26*s; // front face centre
+  const half=13*ac+2;
+  const sh=[{x:off(0)-half*.7,y:L[0].y+2},{x:off(0)+half*.7,y:L[0].y+2},{x:off(3)+half,y:L[3].y},{x:off(3)-half,y:L[3].y}];
+  path(sh,C.shirt,C.ink,2.5);
+  for(let i=0;i<3;i++){const y=lerp(L[1].y,L[3].y,i/3+.1);ell(lerp(off(1),off(3),i/3),y,1.8,1.8,'#4a454c')}
+  // belt + buckle peeking through the opening
+  if(ac>.35){const by=L[3].y-12;path([{x:off(3)-half,y:by},{x:off(3)+half,y:by},{x:off(3)+half,y:by+9},{x:off(3)-half,y:by+9}],'#121013',null);
+   path([{x:off(3)-6*ac,y:by-1},{x:off(3)+6*ac,y:by-1},{x:off(3)+6*ac,y:by+10},{x:off(3)-6*ac,y:by+10}],null,C.metal,2.5)}
+  // chest pockets (foreshortened)
+  if(ac>.25)[-1,1].forEach(k=>{const px=lerp(L[1].x,R[1].x,.5)+26*s+k*27*c,w=11*ac,y=L[1].y+16;
+   path([{x:px-w,y},{x:px+w,y},{x:px+w,y:y+22},{x:px-w,y:y+22}],null,'#3d1118',2);
+   path([{x:px-w,y},{x:px+w,y},{x:px,y:y+7}],C.jacketHi,'#3d1118',2)});
+  // collar
+  [-1,1].forEach(k=>{const cx=lerp(L[0].x,R[0].x,.5)+20*s,cw=k*c;
+   path([{x:cx+cw*6,y:L[0].y-8},{x:cx+cw*26+k*as*4,y:L[0].y-4},{x:cx+cw*20,y:L[0].y+22},{x:cx+cw*4,y:L[0].y+6}],C.jacketHi,C.ink,2.5)})}
+ else{line(mid(0),mid(3),'#3d1118',2);path([{x:mid(0).x-30*ac,y:L[0].y-4},{x:mid(0).x+30*ac,y:L[0].y-4},{x:mid(0).x,y:L[0].y+8}],C.jacketHi,C.ink,2.5)}
+ // hem band
+ line({x:L[3].x+2,y:L[3].y-9},{x:R[3].x-2,y:R[3].y-9},'#3d1118',2);
+ return{L,R}}
+
+// ---------- head: keypoint shape morphing front <-> profile, features on a sphere
+const HF=[[0,-1],[.7,-.74],[.98,-.12],[.93,.42],[.58,.93],[0,1.2],[-.58,.93],[-.93,.42],[-.98,-.12],[-.7,-.74]];
+const HP=[[.05,-1],[.74,-.7],[.97,-.08],[1.04,.38],[.86,.92],[.52,1.16],[.02,.93],[-.6,.6],[-1,.02],[-.74,-.72]];
+function sph(lat,lon){const la=lat*Math.PI/180,lo=lon*Math.PI/180;return{x:Math.cos(la)*Math.cos(lo),y:-Math.sin(la),z:Math.cos(la)*Math.sin(lo)}}
+function headDraw(J){const H=J.head,s=Math.sin(yaw),c=Math.cos(yaw),R=P.r;const C0=pr(H);
+ const k=Math.pow(Math.abs(s),1.1),dir=s>=0?1:-1,away=c<-.2;
+ const shape=HF.map((f,i)=>{const p=HP[i];return{x:C0.x+R*lerp(f[0]*dir,p[0]*dir,k),y:C0.y+R*lerp(f[1],p[1],k)}});
+ const at=(lat,lon,rr=1)=>{const p=sph(lat,lon);const q=pr({x:p.x,y:0,z:p.z});return{x:C0.x+q.x*R*rr*.95,y:C0.y+p.y*R*1.05*rr,d:q.d}};
+ const face=lon=>Math.cos(lon*Math.PI/180)*c-Math.sin(lon*Math.PI/180)*s;
+ // neck
+ const nk=pr({x:J.sh.x+4,y:P.neckY+J.bob,z:0});
+ path([{x:nk.x-10,y:nk.y+12},{x:nk.x+10,y:nk.y+12},{x:C0.x+9+R*.3*s,y:C0.y+R*.9},{x:C0.x-9+R*.3*s,y:C0.y+R*.9}],C.skin,C.ink,2.5);
+ // back hair mass: big soft waves, sits behind the skull, shifted to the back of the head
+ const bx=C0.x-R*.22*s, by=C0.y-R*.12;const lumps=[];
+ for(let i=0;i<18;i++){const a=i/18*TAU-Math.PI/2,rr=R*(1.2+(i%2?.2:0));lumps.push({x:bx+Math.cos(a)*rr*(1+.1*k),y:by+Math.sin(a)*rr*(a>0&&a<Math.PI?.82:1)})}
+ if(!away)smooth(lumps,C.hair,C.ink,3);
+ const ears=()=>[-1,1].forEach(q=>{const f=face(q*92);if(f>-.4&&!away){const e=at(-6,q*92,1.0);const prof=Math.abs(s)>.5&&f>.2;
+   const ex=prof?e.x-dir*R*.1:e.x;ell(ex,e.y,prof?7:3+5*(1-Math.abs(f)),10,C.skin,C.ink,2.5);ell(ex,e.y+1,prof?3.5:1.5+2*(1-Math.abs(f)),5.5,C.skinD,null)}});
+ if(Math.abs(s)<.5)ears();
+ smooth(shape,C.skin,C.ink,3);
+ if(Math.abs(s)>=.5)ears();
+ if(!away){
+  // cheek blush + shade on the far side
+  [-1,1].forEach(q=>{const f=face(q*35);if(f>.2){const b=at(-22,q*35);ell(b.x,b.y,7*f,3.5,'rgba(240,120,110,.25)',null)}});
+  // eyes: tall anime eyes, iris-dominant, thick upper lash, no outline ring
+  [-1,1].forEach(q=>{const lon=q*30,f=face(lon);if(f>.1){const e=at(2,lon),w=Math.max(2,9*Math.pow(f,.75)),h=12;
+    ell(e.x,e.y,w,h,'#fffaf3',null);
+    g.save();g.beginPath();g.ellipse(e.x,e.y,w,h,0,0,TAU);g.clip();
+    ell(e.x+s*w*.25,e.y+2,w*.8,h*.85,'#2a1e22',null);ell(e.x+s*w*.25,e.y+5,w*.55,h*.45,'#4a3236',null);
+    ell(e.x+s*w*.25-w*.3,e.y-3,w*.28,3.2,'#fff',null);g.restore();
+    g.beginPath();g.moveTo(e.x-w-2,e.y-h*.45);g.quadraticCurveTo(e.x,e.y-h-4,e.x+w+3,e.y-h*.6);g.strokeStyle=C.ink;g.lineWidth=4;g.lineCap='round';g.stroke();
+    const b0=at(22,lon-14),b1=at(25,lon+14);g.beginPath();g.moveTo(b0.x,b0.y);g.quadraticCurveTo((b0.x+b1.x)/2,Math.min(b0.y,b1.y)-3,b1.x,b1.y);g.lineWidth=4.5;g.stroke()}});
+  const mo=at(-14,-44);if(face(-44)>.15)ell(mo.x,mo.y,1.7,1.7,C.ink);
+  if(face(0)>-.3){const n0=at(-6,4),n1=at(-18,0,1.06),n2=at(-20,-4);path([n0,n1,n2],null,C.ink,2,false);
+   const m0=at(-40,-16),m2=at(-40,16),m1=at(-46,0);if(face(0)>-.1){g.beginPath();g.moveTo(m0.x,m0.y);g.quadraticCurveTo(m1.x,m1.y+3,m2.x,m2.y);g.strokeStyle=C.ink;g.lineWidth=2.4;g.stroke()}}
+  // hair cap over the top of the skull
+  const cap=[];for(let lon=-120;lon<=120;lon+=12)cap.push(at(40,lon,1.1));cap.push(at(85,90,1.12),at(85,-90,1.12),at(80,0,1.16));
+  smooth(convex(cap.concat(lumps.filter(p=>p.y<C0.y-R*.6))),C.hair,null);
+  // fringe locks (wavy, ending well above the eyes), red streak on the left
+  for(let lon=-75;lon<=75;lon+=25){const f=face(lon);if(f<-.25)continue;const r0=at(62,lon-12,1.1),r1=at(62,lon+12,1.1),tip=at(30+(lon%50===0?4:-2),lon+10,1.04),mid=at(44,lon+16,1.08);
+   const col=(lon===-50||lon===-25)?C.streak:C.hair;smooth([r0,r1,mid,tip],col,C.ink,2.2)}
+  // side locks over the ears
+  [-1,1].forEach(q=>{const f=face(q*80);if(f>-.5){const a0=at(40,q*80,1.1),a1=at(-4,q*84,1.08),a2=at(10,q*70,1.04);smooth([a0,a2,a1],C.hair,C.ink,2.2)}})
+ } else {
+  const bk=lumps.map(p=>({x:p.x+R*.2*s,y:p.y+3}));smooth(bk,C.hair,C.ink,3);
+  const st=at(70,180+25,1.05),st2=at(40,180+5,1.1),st3=at(55,180-10,1.1);smooth([st,st2,st3],C.streak,C.ink,2)}
+ // cowlick
+ const t0=at(88,0,1.12);g.beginPath();g.moveTo(t0.x,t0.y);g.quadraticCurveTo(t0.x+6,t0.y-26,t0.x+22,t0.y-18);g.strokeStyle=C.hair;g.lineWidth=5;g.lineCap='round';g.stroke()}
+
+// ---------- frame
+function render(time){const p=(time/1.1)%1,J=solve(p),s=Math.sin(yaw);
+ g.fillStyle=C.bg;g.fillRect(0,0,cv.width,cv.height);
+ const GY=580;g.fillStyle=C.floor;g.fillRect(0,GY,cv.width,cv.height-GY);
+ const sc=walking?(time/1.1*P.stride*s):0;g.strokeStyle='#c5b7a8';g.lineWidth=2;
+ for(let i=-2;i<16;i++){const x=((i*80-sc)%1280+1280)%1280-160;g.beginPath();g.moveTo(x,GY);g.lineTo(x-26,cv.height);g.stroke()}
+ g.save();g.translate(cv.width/2,GY);
+ ell(0,2,70,7,'rgba(70,50,40,.18)');
+ const depthOf=z=>-z*s; // + means toward camera
+ const legs=J.legs.slice().sort((a,b)=>depthOf(a.z)-depthOf(b.z));
+ const arms=J.arms.slice().sort((a,b)=>depthOf(a.S.z)-depthOf(b.S.z));
+ const behind=a=>depthOf(a.S.z)<-8;
+ arms.filter(behind).forEach(a=>armDraw(a,true));
+ legs.forEach((L,i)=>legDraw(L,i===0&&Math.abs(s)>.3));
+ torsoDraw(J);
+ headDraw(J);
+ arms.filter(a=>!behind(a)).forEach(a=>armDraw(a,false));
+ if(document.getElementById('bones').checked){J.legs.forEach(L=>{const P3=o=>pr({x:o.x,y:o.y,z:L.z});[[L.hip,L.knee],[L.knee,L.ankle]].forEach(([a,b])=>line(P3(a),P3(b),'#f0b429',2));
+   if(L.contact)ell(P3(L.ankle).x,0,5,5,'#1fa36a')});J.arms.forEach(A=>{line(pr(A.S),pr(A.E),'#f0b429',2);line(pr(A.E),pr(A.W),'#f0b429',2)})}
+ g.restore();
+ document.getElementById('info').textContent=`Кадр ${Math.floor(p*24)+1}/24 · ракурс ${Math.round(yaw*180/Math.PI)}° · опорных стоп: ${J.legs.filter(l=>l.contact).length}`}
+window.renderAt=(time,deg,walk=true)=>{yaw=deg*Math.PI/180;walking=walk;render(time)};
+const $=id=>document.getElementById(id);
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Пауза':'Играть'};
+$('mode').onclick=()=>{walking=!walking;$('mode').textContent=walking?'Стоять':'Идти'};
+function loop(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;if(playing)t+=dt*+$('spd').value;
+ if($('spin').checked){let d=+$('yaw').value+dt*40;if(d>180)d-=360;$('yaw').value=d}
+ yaw=+$('yaw').value*Math.PI/180;render(t);requestAnimationFrame(loop)}
+if(!window.NO_LOOP)requestAnimationFrame(loop);
+</script></body></html>
