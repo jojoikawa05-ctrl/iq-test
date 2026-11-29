@@ -39,7 +39,7 @@ BEATS = [
     (E["smarter"] + 0.1, dict(handL=(-200, -500), handR=(200, -500), gestL="fist", gestR="fist", elbowL=-1, elbowR=-1,
                               brow=-1.0, lid=0.4, mouth="frown", turn=0.0)),
     (T["ha"], dict(handL=(-90, -560), handR=(90, -560), gestL="open", gestR="open", eye="happy", mouth="laugh", brow=0.8, turn=-0.2)),
-    (T["okay"], dict(handR=(170, -950), gestR="point", elbowR=-1, handL=(-140, -440), mouth="talk", brow=0.5, lid=0.15, turn=0.35)),
+    (T["okay"], dict(handR=(170, -950), gestR="point", elbowR=-1, handL=(-140, -440), eye="norm", mouth="talk", brow=0.5, lid=0.15, turn=0.35)),
     (E["okay"], dict(handR=(30, -830), gestR="fist", handL=(-30, -620), gestL="fist", elbowL=-1, mouth="smirk", brow=0.3,
                      look_x=0.7, look_y=-0.8, turn=-0.4)),
     (T["go"], dict(handR=(170, -1020), gestR="fist", handL=(-160, -470), mouth="talk", brow=1.0, eye="norm", turn=0.1)),
