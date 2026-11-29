@@ -14,8 +14,10 @@ from batch3 import eqP, seqP
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "vyro_ep.mp4"
 TIMER = 6
-P1 = eqP("MEDIUM", {"🐟": ("fish", 6), "🐙": ("octopus", 9), "🦀": ("crab", 4)}, ["🐟 + 🐟", "🐟 + 🐙", "🐙 - 🦀", "🦀 + 🐟 * 🐙"])
-P2 = seqP("HARD", [2, 5, 10, 17, 26], 37, ["n² + 1", "6 × 6 + 1 = 37"], "Square numbers plus one.")
+from octo_eps import EPISODES
+EP = EPISODES[sys.argv[2] if len(sys.argv) > 2 else "01"]
+P1, P2 = EP["p1"], EP["p2"]
+
 make_multi.VOICE = "am_puck"
 
 # ---------------------------------------------------------------- timeline
@@ -24,13 +26,13 @@ def line(kind, txt, gap=0.3, **kw):
     global t
     a = make_multi.tts(txt); s = dict(kind=kind, txt=txt, a=a, t0=t, t1=t + len(a) / SR, **kw)
     segs.append(s); t = s["t1"] + gap; return s
-intro = line("intro", "Greetings! I'm Professor Octo. Only two percent of humans solve both. Ready?", 0.4)
-q1 = line("q", "Level one. Solve the ocean equation!", 0.2, p=P1, n=1)
+intro = line("intro", EP["intro"], 0.4)
+q1 = line("q", EP["q1"], 0.2, p=P1, n=1)
 tm1 = (t, t + TIMER); t += TIMER + 0.2
-a1 = line("a", "Fifty eight! Multiply first, then add. Elementary!", 0.6, p=P1)
-q2 = line("q", "Level two. What number comes next?", 0.2, p=P2, n=2)
+a1 = line("a", EP["a1"], 0.6, p=P1)
+q2 = line("q", EP["q2"], 0.2, p=P2, n=2)
 tm2 = (t, t + TIMER); t += TIMER + 0.2
-a2 = line("a", "Thirty seven! Square it, plus one.", 0.6, p=P2)
+a2 = line("a", EP["a2"], 0.6, p=P2)
 outro = line("outro", "How many did you get? Comment your score, and follow IQuarium!", 0.6)
 DUR = t + 0.3
 voice = np.zeros(int(DUR * SR) + SR)
@@ -72,11 +74,11 @@ def panel_img(p):
 PANEL = {1: panel_img(P1), 2: panel_img(P2)}
 ANS = {1: image_from_pil(text_sprite(P1["answer"], FONT_BLACK, 130, fill=GREEN, stroke=12)),
        2: image_from_pil(text_sprite(P2["answer"], FONT_BLACK, 130, fill=GREEN, stroke=12))}
-SUB = {1: image_from_pil(fit(text_sprite("LEVEL 1  •  MEDIUM", FONT_BLACK, 58, fill=YELLOW, stroke=9))),
-       2: image_from_pil(fit(text_sprite("LEVEL 2  •  HARD", FONT_BLACK, 58, fill=RED, stroke=9)))}
+SUB = {1: image_from_pil(fit(text_sprite(f"LEVEL 1  •  {P1['level']}", FONT_BLACK, 58, fill=YELLOW if P1["level"] != "HARD" else RED, stroke=9))),
+       2: image_from_pil(fit(text_sprite(f"LEVEL 2  •  {P2['level']}", FONT_BLACK, 58, fill=RED if P2["level"] == "HARD" else YELLOW, stroke=9)))}
 EXPL = {k: [image_from_pil(fit(row_sprite(l, 62, gap=10, path=FONT_BOLD, stroke=8) if isinstance(l, list) else text_sprite(l, FONT_BOLD, 62, stroke=8), 640))
             for l in p["explain"]] for k, p in ((1, P1), (2, P2))}
-TITLE = image_from_pil(fit(text_sprite("ONLY 2% SOLVE BOTH", FONT_BLACK, 84, fill=YELLOW, stroke=11)))
+TITLE = image_from_pil(fit(text_sprite(EP["hook"], FONT_BLACK, 84, fill=YELLOW, stroke=11)))
 samp = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)
 def blit(c, img, x, y, s=1.0, a=1.0):
     if s <= 0.01 or a <= 0.01:
