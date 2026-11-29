@@ -62,14 +62,14 @@ write_wav(wav, synth_audio(DUR, ev, 11, voice=voice, music_vol=0.4))
 
 # ---------------------------------------------------------------- puzzle sprites
 def panel_img(p):
-    rows = [row_sprite(r, 88, gap=p.get("row_word_gap", 16)) for r in p["rows"]]
-    gap = 128 if len(rows) > 2 else 170
+    rows = [row_sprite(r, int(min(p.get("row_size", 110), 150) * 0.85), gap=p.get("row_word_gap", 16)) for r in p["rows"]]
+    gap = max(110, max(r.height for r in rows) + 30) if len(rows) > 2 else max(170, max(r.height for r in rows) + 40)
     w = 940; h = len(rows) * gap + 80
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     from PIL import ImageDraw
     ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, h - 1), 40, fill=(255, 255, 255, 40), outline=(255, 255, 255, 110), width=4)
     for i, r in enumerate(rows):
-        r = fit(r, 880); im.alpha_composite(r, ((w - r.width) // 2, 40 + i * gap + (gap - r.height) // 2))
+        r = fit(r, 860); im.alpha_composite(r, ((w - r.width) // 2, 40 + i * gap + (gap - r.height) // 2))
     return image_from_pil(im)
 PANEL = {1: panel_img(P1), 2: panel_img(P2)}
 ANS = {1: image_from_pil(text_sprite(P1["answer"], FONT_BLACK, 130, fill=GREEN, stroke=12)),
@@ -225,7 +225,7 @@ for fi in range(int(DUR * FPS)):
         blit(c, PANEL[n], W / 2, 560 + shift, k)
         if tm[0] <= x < tm[1]:
             el = x - tm[0]; left = TIMER - int(el)
-            cx, cy, r = 940, 330, 78
+            cx, cy, r = 975, 110, 68
             c.drawCircle(cx, cy, r, paint(col(0, 0, 0, 120)))
             c.drawArc(skia.Rect(cx - r, cy - r, cx + r, cy + r), -90, 360 * (1 - el / TIMER), False,
                       paint(col(255, 214, 10) if left > 3 else col(255, 72, 88), 14))
