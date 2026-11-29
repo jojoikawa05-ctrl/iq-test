@@ -73,7 +73,7 @@ for fi in range(int(DUR * FPS)):
     st["blink"] = any(b <= t < b + 0.12 for b in blinks)
 
     c = surf.getCanvas(); c.clear(skia.ColorBLACK)
-    z = 1.0 + 0.06 * smooth(t / 3) + 0.18 * smooth((t - T["smarter"]) / 0.8) - 0.18 * smooth((t - T["ha"]) / 0.6) \
+    z = 1.0 + 0.06 * smooth(t / 3) + 0.06 * smooth((t - T["smarter"]) / 0.8) - 0.06 * smooth((t - T["ha"]) / 0.6) \
         + 0.12 * smooth((t - T["okay"]) / 2) - 0.12 * smooth((t - T["go"] + 0.4) / 0.4)
     fx, fy = 540, 1060 - 140 * smooth((t - T["smarter"]) / 0.8) + 140 * smooth((t - T["ha"]) / 0.6)
     hw, hh = W / 2 / z, H / 2 / z
