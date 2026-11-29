@@ -192,8 +192,10 @@ class Kid:
         hp.cubicTo(R - 30, cy - 50, 30, cy - 70, 10, cy - 52)
         hp.cubicTo(-10, cy - 75, -40, cy - 45, -R + 6, cy - 10)
         c.drawPath(hp, paint(OUTLINE, 12)); c.drawPath(hp, paint(HAIR))
-        tuft = skia.Path(); tuft.moveTo(-5, cy - R + 4); tuft.cubicTo(-20, cy - R - 40, 30, cy - R - 50, 20, cy - R - 20)
+        c.save(); c.translate(-5, cy - R + 4); c.rotate(P.get("tuft", 0.0))
+        tuft = skia.Path(); tuft.moveTo(0, 0); tuft.cubicTo(-15, -44, 35, -54, 25, -24)
         c.drawPath(tuft, paint(OUTLINE, 18)); c.drawPath(tuft, paint(HAIR, 10))
+        c.restore()
         # cheeks
         if P["blush"] > 0:
             c.drawCircle(-60, cy + 30, 16, paint(col(255, 120, 130), alpha=0.45 * P["blush"]))
@@ -213,12 +215,12 @@ class Kid:
             # glasses
             c.drawCircle(sx, ey, 31, paint(OUTLINE, 7))
         c.drawLine(-7, ey - 2, 7, ey - 2, paint(OUTLINE, 7))
-        # brows
+        # brows: b > 0 raised, b < 0 worried (inner ends up)
         b = P["brow"]
         for side, sx in ((-1, -38), (1, 38)):
             y0 = ey - 46 - 10 * max(0, b) - 12 * P["surprise"]
-            tilt = 8 * b * side * -1 if b < 0 else -5 * b * side
-            c.drawLine(sx - 16, y0 + tilt * side * -1, sx + 16, y0 - tilt * side * -1, paint(OUTLINE, 8))
+            outer, inner = sx + side * 16, sx - side * 16
+            c.drawLine(outer, y0, inner, y0 + 10 * min(0, b), paint(OUTLINE, 8))
         # mouth
         my = cy + 45
         m = P["mouth"]

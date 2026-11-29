@@ -4,6 +4,7 @@ import math, os, subprocess, sys
 import numpy as np
 import skia
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "shorts"))
+from rig2 import Kid2
 from rig import (W, H, Kid, Fish, Track, paint, col, outlined_rrect, outlined_circle, text, image_from_pil,
                  draw_image_center, envelope, back_out, smooth, clamp, OUTLINE, FONT_BLACK)
 import make_multi
@@ -45,7 +46,7 @@ for spk, st, a, _ in lines:
     (max_audio if spk == "max" else fish_audio)[s0:s0 + len(a)] += a
 
 # ------------------------------------------------------------------ characters & animation
-kid = Kid(scale=1.22)
+kid = Kid2(ground=1045, scale=1.22)
 kid.mouth = envelope(max_audio, SR)
 fish = Fish(1520, 570, 0.95)
 fish.mouth = envelope(fish_audio, SR)
@@ -53,20 +54,19 @@ kid.blinks = [2.2, 5.6, 8.9, 12.4, 15.1, 18.7, 21.0, 23.5]
 K = kid.tr
 
 # walk in
-K["x"].keys = [(0, -250.0)]; K["x"].to(1.0, 760, 3.0)
-K["y"].keys = [(0, 830.0)]
-K["walk"].keys = [(0, 1.0)]; K["walk"].to(3.6, 0.0, 0.5)
+K["x"].keys = [(0, -250.0)]; K["x"].to(0.6, 760, 3.4)
 # wave during "Hi! I'm Max"
-kid.set(l1[0] - 0.3, 0.35, rsh=-150, rel=-20, smile=1.0, brow=0.5)
+kid.set(l1[0] - 0.55, 0.15, rsh=-2, rel=-25)                 # anticipation: arm dips first
+kid.set(l1[0] - 0.4, 0.3, rsh=-150, rel=-20, smile=1.0, brow=0.5)
 wave_start, wave_end = l1[0], l1[1] + 0.4
 kid.set(wave_end, 0.4, rsh=-10, rel=-8)
 # talking gesture, nervous
 kid.set(l2[0], 0.4, lsh=40, lel=60, smile=0.2, brow=-0.6, look_x=-0.3, head=-4)
 kid.set(l2[1] - 0.4, 0.4, lsh=10, lel=8, head=0, look_x=0)
 # fish interrupts: surprise + jump
-kid.set(l3[0], 0.15, surprise=1.0, eyes=1.3, brow=1.0, jump=60, lsh=60, rsh=-60, lel=30, rel=-30, look_x=1.0, head=6)
-kid.set(l3[0] + 0.25, 0.3, jump=0)
-kid.set(l3[1], 0.4, surprise=0.0, eyes=1.0, brow=0.3, lsh=10, rsh=-10, lel=8, rel=-8, smile=0.7)
+kid.set(l3[0], 0.12, surprise=1.0, eyes=1.3, brow=1.0, lsh=70, rsh=-70, lel=40, rel=-40, look_x=1.0, head=8, torso=-4)
+kid.jump(l3[0] - 0.12, 55)
+kid.set(l3[1], 0.5, surprise=0.0, eyes=1.0, brow=0.3, lsh=10, rsh=-10, lel=8, rel=-8, smile=0.7, torso=0)
 # listening to question: look at fish
 kid.set(l4[0], 0.4, look_x=1.0, head=5)
 # think: hand to chin, look up
@@ -75,15 +75,11 @@ kid.set(think[0], 0.4, rsh=-35, rel=-125, look_x=0.4, look_y=-1.0, brow=-0.4, sm
 kid.set(think[1] - 0.15, 0.25, rsh=-150, rel=-30, look_y=0, look_x=0, brow=1.0, smile=1.0, head=0)
 # celebrate
 kid.set(l6[0], 0.3, lsh=150, lel=20, rsh=-150, rel=-20, smile=1.0, brow=0.8, blush=1.0)
+kid.jump(l5[0] - 0.1, 45)
+for k in range(3):
+    kid.jump(l6[0] + 0.15 + k * 1.0, 40 - k * 8)
 fish.set(l3[0], 0.2, jump=40); fish.set(l3[0] + 0.25, 0.3, jump=0)
 fish.set(l6[0], 0.6, spin=360)
-
-def celebrate_jump(t):
-    if t >= l6[0]:
-        return abs(math.sin((t - l6[0]) * 6)) * 45 * max(0, 1 - (t - l6[0]) / 4)
-    if l5[0] - 0.1 <= t <= l5[0] + 0.6:
-        return math.sin((t - l5[0] + 0.1) / 0.7 * math.pi) * 50
-    return 0.0
 
 # camera: (time, zoom, focus x, focus y)
 cam = {"z": Track(1.0), "x": Track(W / 2), "y": Track(H / 2)}
@@ -220,7 +216,7 @@ proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo",
                         stdin=subprocess.PIPE)
 for fi in range(int(dur * FPS)):
     t = fi / FPS
-    K["jump"].keys = K["jump"].keys  # keyframed jumps + procedural celebration
+    kid.step(t)
     c = surface.getCanvas()
     c.clear(skia.ColorWHITE)
     c.save()
@@ -233,11 +229,9 @@ for fi in range(int(dur * FPS)):
     fish.draw(c, t)
     draw_tank_front(c)
     # kid (with procedural celebration jump)
-    extra = celebrate_jump(t)
-    c.save(); c.translate(0, -extra)
-    P = kid.draw(c, t)
-    c.restore()
-    hx, hy = P["x"], P["y"] - extra - 400
+    kid.draw(c)
+    hx, hy = kid.head_pos()
+    hy -= 60
     if l3[0] <= t < l3[0] + 1.2:
         draw_image_center(c, ICON_EXCL, hx + 120, hy - 40, back_out((t - l3[0]) / 0.25), 1 - smooth((t - l3[0] - 0.9) / 0.3), -10)
     if l2[0] + 1.5 <= t < l2[1]:
