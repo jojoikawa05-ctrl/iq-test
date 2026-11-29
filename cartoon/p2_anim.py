@@ -28,7 +28,7 @@ REST = dict(sL=4, eL=0, wL=0, hL="relax", sR=4, eR=0, wR=0, hR="relax", tilt=0, 
 BEATS = [
     (0.0, {}),
     (T["wait"] - 0.2, dict(sL=20, eL=140, hL="open", sR=20, eR=140, hR="open", tilt=-4, lean=-1.5)),
-    (T["smarter"] + 0.1, dict(sL=4, eL=0, hL="relax", sR=55, eR=25, wR=-70, hR="point", tilt=3, lean=1)),
+    (T["smarter"] + 0.1, dict(sL=4, eL=0, hL="relax", sR=30, eR=55, wR=-60, hR="point", tilt=3, lean=1)),
     (E["smarter"] + 0.15, dict(sL=35, eL=-95, hL="hip", sR=35, eR=-95, wR=0, hR="hip", tilt=2, lean=0)),
     (T["ha"], dict(tilt=6, lean=-1)),
     (T["okay"], dict(sL=4, eL=0, hL="relax", sR=30, eR=120, hR="open", tilt=-2, lean=0)),
