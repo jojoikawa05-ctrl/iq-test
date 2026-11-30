@@ -39,6 +39,19 @@ class VideoIn(BaseModel):
     ai_disclosure: bool = True
     status: str = "ready"
 
+@app.get("/api/health")
+def health():
+    import shutil, importlib.util
+    tts = os.path.join(db.ROOT, "..", "shorts", "tts")
+    checks = [
+        ("FFmpeg", shutil.which("ffmpeg") is not None, "в PowerShell: winget install Gyan.FFmpeg, затем перезапусти программу"),
+        ("Библиотеки Python", all(importlib.util.find_spec(m) for m in ("skia", "kokoro_onnx", "scipy", "soundfile")),
+         "pip install -r yt-studio\\requirements.txt"),
+        ("Голос (Kokoro)", os.path.exists(os.path.join(tts, "model.onnx")) and os.path.exists(os.path.join(tts, "voices.npz")),
+         "python shorts\\setup_tts.py  (скачает ~330 МБ)"),
+    ]
+    return [dict(name=n, ok=bool(ok), fix=f) for n, ok, f in checks]
+
 @app.get("/api/channels")
 def channels():
     rows = db.q("SELECT * FROM channels ORDER BY id")

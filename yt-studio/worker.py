@@ -22,7 +22,8 @@ def _run(job):
     db.q("UPDATE jobs SET status='running', started=?, stage='старт', progress=0 WHERE id=?", (db.now(), jid))
     t0 = time.time(); hist = []; log = []
     try:
-        p = subprocess.Popen(g["cmd"](out, params), cwd=g["cwd"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        p = subprocess.Popen(g["cmd"](out, params), cwd=g["cwd"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
                              text=True, encoding="utf-8", errors="replace", bufsize=1)
         _procs[jid] = p
         for line in p.stdout:

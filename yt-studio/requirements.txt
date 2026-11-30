@@ -1,8 +1,8 @@
 fastapi
-uvicorn
+kokoro-onnx
 numpy
 pillow
 scipy
 skia-python
-kokoro-onnx
 soundfile
+uvicorn
