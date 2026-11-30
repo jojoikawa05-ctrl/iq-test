@@ -8,8 +8,9 @@ import numpy as np
 import skia
 
 W, H = 1920, 1080
-FONT_BLACK = "/usr/share/fonts/opentype/montserrat/Montserrat-Black.otf"
-FONT_BOLD = "/usr/share/fonts/opentype/montserrat/Montserrat-ExtraBold.otf"
+_FD = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "assets", "fonts") + __import__("os").sep
+FONT_BLACK = _FD + "Montserrat-Black.otf"
+FONT_BOLD = _FD + "Montserrat-ExtraBold.otf"
 OUTLINE = skia.Color(43, 38, 58)
 _tf = {}
 

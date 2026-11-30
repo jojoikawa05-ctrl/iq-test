@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+numpy
+pillow
+scipy
+skia-python
+kokoro-onnx
+soundfile

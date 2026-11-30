@@ -13,10 +13,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
 SR = 44100
-FONT_BLACK = "/usr/share/fonts/opentype/montserrat/Montserrat-Black.otf"
-FONT_BOLD = "/usr/share/fonts/opentype/montserrat/Montserrat-ExtraBold.otf"
-FONT_SEMI = "/usr/share/fonts/opentype/montserrat/Montserrat-SemiBold.otf"
-FONT_EMOJI = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+_FD = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "assets", "fonts") + __import__("os").sep
+FONT_BLACK = _FD + "Montserrat-Black.otf"
+FONT_BOLD = _FD + "Montserrat-ExtraBold.otf"
+FONT_SEMI = _FD + "Montserrat-SemiBold.otf"
+FONT_EMOJI = _FD + "NotoColorEmoji.ttf"
 
 YELLOW = (255, 214, 10)
 WHITE = (255, 255, 255)

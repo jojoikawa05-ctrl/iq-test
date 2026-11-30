@@ -19,6 +19,7 @@ EP = EPISODES[sys.argv[2] if len(sys.argv) > 2 else "01"]
 P1, P2 = EP["p1"], EP["p2"]
 
 make_multi.VOICE = "am_puck"
+print("STAGE voice", flush=True)
 
 # ---------------------------------------------------------------- timeline
 segs = []; t = 0.4
@@ -185,6 +186,7 @@ def draw_bg(c, x):
 
 info = skia.ImageInfo.Make(W, H, skia.kRGBA_8888_ColorType, skia.kPremul_AlphaType)
 surf = skia.Surface.MakeRaster(info)
+print("STAGE render", flush=True)
 proc = encoder(OUT, wav)
 FLOOR, S, HX = 1900, 0.82, 790
 for fi in range(int(DUR * FPS)):
@@ -262,5 +264,7 @@ for fi in range(int(DUR * FPS)):
     al = ca[..., 3:4] / 255.0
     arr = (arr * (1 - al) + ca[..., :3]).clip(0, 255).astype(np.uint8)
     proc.stdin.write(arr.tobytes())
+    if fi % 15 == 0:
+        print(f"PROGRESS {fi} {int(DUR * FPS)}", flush=True)
 proc.stdin.close(); proc.wait(); os.remove(wav)
 print("done", round(DUR, 1))
