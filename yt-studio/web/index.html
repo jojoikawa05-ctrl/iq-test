@@ -60,8 +60,29 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
 .warn{border-color:var(--bad)!important}.warn:before{background:var(--bad)}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line)}
 @media (max-width:1100px){.wrap{grid-template-columns:1fr;height:auto}aside,section{border:0}}
+
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;font-size:12px;padding:8px}
+.tabs button.off{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.stat{background:rgba(5,5,12,.7);border:1px solid var(--line);padding:10px}
+.stat b{display:block;font:800 22px Orbitron,sans-serif;color:#fff;text-shadow:0 0 8px var(--mg)}
+.stat small{color:var(--dim);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.delta{font-size:13px;color:var(--ok)}.delta.neg{color:var(--bad)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:60px;margin:8px 0}
+.spark i{flex:1;background:linear-gradient(var(--cy),var(--mg));min-height:2px;opacity:.85}
+.top li{margin:4px 0;font-size:14px}.top span{color:var(--cy)}
+#chatLog{height:calc(100vh - 290px);overflow:auto;padding-right:4px}
+.msg{padding:10px 12px;margin:8px 0;white-space:pre-wrap;font-size:15px;border:1px solid var(--line)}
+.msg.user{background:rgba(255,0,51,.12);border-color:rgba(255,0,51,.5);margin-left:30px}
+.msg.assistant{background:rgba(0,240,255,.06);border-color:rgba(0,240,255,.35);margin-right:10px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.quick button{font-size:11px;padding:6px 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20}
+.modal.on{display:flex}.modal .card{width:min(640px,94vw);max-height:90vh;overflow:auto}
+a{color:var(--cy)}
+.up{font-size:13px;color:var(--cy)}
 </style></head><body>
-<header><div class="logo"><div class="play"></div><h1>YT<span>//</span>STUDIO</h1></div><span class="glitch">NEON CONTROL ROOM · ВСЕ КАНАЛЫ</span><div id="health"></div></header>
+<header><div class="logo"><div class="play"></div><h1>YT<span>//</span>STUDIO</h1></div><span class="glitch">NEON CONTROL ROOM · ВСЕ КАНАЛЫ</span>
+ <div id="health"></div><button class="ghost" onclick="openSettings()">⚙ Настройки</button></header>
 <div class="wrap">
 <aside>
   <h2>Каналы</h2><div id="channels"></div>
@@ -71,6 +92,7 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
 <main>
   <div id="healthCard"></div>
   <h2 id="chTitle">—</h2>
+  <div class="card" id="ytCard"></div>
   <div class="card">
     <h2>Создать видео</h2>
     <label>Генератор</label><select id="gen" onchange="renderParams()"></select>
@@ -78,10 +100,34 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
     <label>Запрос / заметка (что сделать)</label><textarea id="prompt" placeholder="Например: выпуск про BMW M3, 10 минут"></textarea>
     <div style="height:8px"></div><button onclick="addJob()">В очередь</button>
   </div>
-  <h2>Готовые видео канала</h2><div id="videos" class="grid"></div>
+  <h2>Видео канала</h2><div id="videos" class="grid"></div>
 </main>
-<section><h2>Очередь</h2><div id="jobs"></div></section>
+<section>
+  <div class="tabs"><button id="tabQ" onclick="tab('q')">Очередь</button><button id="tabA" class="off" onclick="tab('a')">🧠 Ассистент</button></div>
+  <div id="paneQ"><div id="jobs"></div></div>
+  <div id="paneA" style="display:none">
+    <div class="quick">
+      <button class="ghost" onclick="ask('Проанализируй все мои каналы: что работает, что нет, и дай план на неделю.')">Анализ всех каналов</button>
+      <button class="ghost" onclick="ask('Какие 5 видео мне выложить на этой неделе на каждом канале? Дай названия и хуки первых 2 секунд.')">Что выложить</button>
+      <button class="ghost" onclick="ask('Предложи новые идеи и легальные схемы продвижения для моих каналов.')">Идеи продвижения</button>
+    </div>
+    <div id="chatLog"></div>
+    <textarea id="chatIn" placeholder="Спроси меня о каналах… (Ctrl+Enter — отправить)"></textarea>
+    <div class="row" style="margin-top:8px"><button onclick="send()">Отправить</button><button class="ghost" onclick="clearChat()">Очистить</button></div>
+  </div>
+</section>
 </div>
+<div class="modal" id="settings"><div class="card">
+  <h2>Настройки</h2>
+  <p class="muted">Всё хранится только на этом ноутбуке (папка yt-studio/data).</p>
+  <label>Claude API-ключ (console.anthropic.com → API Keys)</label><input id="apiKey" type="password" placeholder="sk-ant-...">
+  <div class="muted" id="keyState"></div>
+  <label>Модель ассистента</label><select id="model"><option value="claude-opus-5-5">Claude Opus 5.5 (лучшее качество)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (дешевле)</option></select>
+  <label>YouTube: файл client_secret.json (Google Cloud → OAuth client → Desktop app)</label>
+  <input type="file" id="secretFile" accept=".json"><div class="muted" id="secretState"></div>
+  <p class="muted">Пошагово: файл <b>yt-studio/ПОДКЛЮЧЕНИЕ_YOUTUBE.txt</b>.</p>
+  <div class="row"><button onclick="saveSettings()">Сохранить</button><button class="ghost" onclick="$('settings').classList.remove('on')">Закрыть</button></div>
+</div></div>
 <script>
 let CH=[],GEN=[],cur=null;
 const $=id=>document.getElementById(id);
@@ -90,7 +136,7 @@ async function api(u,o){const r=await fetch(u,o);if(!r.ok){alert((await r.json()
 async function loadChannels(){CH=await api('/api/channels');if(!cur&&CH.length)cur=CH[0].id;
  $('channels').innerHTML=CH.map(c=>`<div class="ch ${c.id==cur?'active':''}" onclick="pick(${c.id})"><span class="dot" style="background:${c.color}"></span><div>${c.name}<small>${c.topic||''} · готово ${c.counts.ready}</small></div></div>`).join('');
  const c=CH.find(x=>x.id==cur);$('chTitle').textContent=c?c.name:'—'}
-function pick(id){cur=id;loadChannels();loadVideos()}
+function pick(id){cur=id;loadChannels().then(loadYT);loadVideos()}
 async function loadGen(){GEN=await api('/api/generators');$('gen').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.label}</option>`).join('');renderParams()}
 function renderParams(){const g=GEN.find(x=>x.id==$('gen').value);$('params').innerHTML=(g?g.params:[]).map(p=>p.type=='select'?
  `<label>${p.label}</label><select data-p="${p.name}">${Object.entries(p.options).map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`).join('')}</select>`:
@@ -116,10 +162,47 @@ async function loadVideos(){if(!cur)return;const V=await api('/api/videos?channe
   <label>Теги</label><input id="g${v.id}" value="${v.tags}">
   <label>Видимость</label><select id="s${v.id}">${['private','unlisted','public'].map(o=>`<option ${o==v.visibility?'selected':''}>${o}</option>`).join('')}</select>
   <label class="row"><input type="checkbox" id="a${v.id}" style="width:auto" ${v.ai_disclosure?'checked':''}> Пометка «создано с помощью ИИ»</label>
-  <div class="row"><button onclick="saveVideo(${v.id},'approved')">Сохранить и одобрить</button><button class="ghost" onclick="fetch('/api/videos/${v.id}/open')">Папка</button><span class="pill ${v.status}">${v.status}</span></div></div>`).join('')||'<p class="muted">Пока нет видео. Создайте первое слева.</p>'}
+  <div class="row"><button onclick="saveVideo(${v.id},'approved')">Сохранить и одобрить</button>${v.status=='approved'&&!v.youtube_id?`<button onclick="uploadVideo(${v.id})">▲ На YouTube</button>`:''}<button class="ghost" onclick="fetch('/api/videos/${v.id}/open')">Папка</button><span class="pill ${v.status}">${v.status}</span></div>${v.upload_progress>0&&v.upload_progress<1?`<div class="bar"><i style="width:${Math.round(v.upload_progress*100)}%"></i></div><div class="up">загрузка ${Math.round(v.upload_progress*100)}%</div>`:''}${v.youtube_id?`<div class="up">✓ на YouTube: <a href="https://studio.youtube.com/video/${v.youtube_id}/edit" target="_blank">открыть в Studio</a></div>`:''}${v.upload_error?`<pre>${v.upload_error}</pre>`:''}</div>`).join('')||'<p class="muted">Пока нет видео. Создайте первое слева.</p>'}
 async function saveVideo(id,status){await api('/api/videos/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('t'+id).value,description:$('d'+id).value,tags:$('g'+id).value,visibility:$('s'+id).value,ai_disclosure:$('a'+id).checked,status})});loadVideos();loadChannels()}
 async function loadHealth(){const h=await api('/api/health');const bad=h.filter(x=>!x.ok);
  $('health').innerHTML=bad.length?`<span style="color:var(--bad)">⚠ не готово: ${bad.length}</span>`:`<span style="color:var(--ok)">● система готова</span>`;
  $('healthCard').innerHTML=bad.length?`<div class="card warn"><h2 style="color:var(--bad)">Нужно доустановить</h2>${bad.map(x=>`<p><b>${x.name}</b> — ${x.fix}</p>`).join('')}</div>`:''}
-loadHealth();loadChannels().then(loadVideos);loadGen();loadJobs();setInterval(loadJobs,1000);
+loadHealth();loadChannels().then(()=>{loadVideos();loadYT()});setInterval(()=>{if(document.querySelector('.up'))loadVideos()},2000);loadGen();loadJobs();setInterval(loadJobs,1000);
+
+const nf=n=>n==null?'—':Number(n).toLocaleString('ru-RU');
+function tab(t){$('paneQ').style.display=t=='q'?'':'none';$('paneA').style.display=t=='a'?'':'none';$('tabQ').className=t=='q'?'':'off';$('tabA').className=t=='a'?'':'off';if(t=='a')loadChat()}
+async function loadYT(){const c=CH.find(x=>x.id==cur);if(!c)return;
+ if(!c.yt_channel_id){$('ytCard').innerHTML=`<h2>YouTube</h2><p class="muted">Канал ещё не подключён. Нажми кнопку — откроется вход в Google, там выбери нужный канал.</p><button onclick="connectYT()">▶ Подключить YouTube</button>`;return}
+ const s=await api(`/api/channels/${cur}/stats`);const a=s.analytics||{};const d=a.daily||[];const mx=Math.max(1,...d.map(r=>r.views||0));
+ const dv=s.prev?s.views-s.prev.views:null,ds=s.prev?s.subscribers-s.prev.subscribers:null;
+ $('ytCard').innerHTML=`<div class="row"><h2 style="margin:0">YouTube · ${c.yt_title}</h2><span style="margin-left:auto"></span>
+  <button class="ghost" onclick="refreshYT()">↻ Обновить</button><button class="ghost" onclick="ask('Разбери канал ${c.name}: метрики, проблемы, что делать дальше.')">🧠 Анализ</button>
+  <button class="ghost" onclick="disconnectYT()">Отключить</button></div>
+  ${s.taken?`<div class="stats"><div class="stat"><small>Подписчики</small><b>${nf(s.subscribers)}</b>${ds!=null?`<span class="delta ${ds<0?'neg':''}">${ds>=0?'+':''}${ds}</span>`:''}</div>
+  <div class="stat"><small>Просмотры</small><b>${nf(s.views)}</b>${dv!=null?`<span class="delta">${dv>=0?'+':''}${nf(dv)}</span>`:''}</div>
+  <div class="stat"><small>Видео</small><b>${nf(s.videos)}</b></div></div>
+  <div class="muted">Просмотры по дням · ${a.period||''}</div><div class="spark">${d.map(r=>`<i title="${r.day}: ${r.views}" style="height:${(r.views||0)/mx*100}%"></i>`).join('')}</div>
+  <div class="muted">Топ видео за 28 дней</div><ol class="top">${(a.top||[]).slice(0,5).map(v=>`<li>${v.title} — <span>${nf(v.views)}</span> просм., досмотр ${Math.round(v.avg_view_pct||0)}%</li>`).join('')||'<li class="muted">пока нет данных</li>'}</ol>
+  <div class="muted">Обновлено: ${new Date(s.taken*1000).toLocaleString('ru-RU')}</div>`:'<p class="muted">Статистики ещё нет — нажми «Обновить».</p>'}`}
+async function connectYT(){$('ytCard').innerHTML='<p class="muted">Открыл вход в Google в браузере… выбери канал и разреши доступ.</p>';try{await api(`/api/channels/${cur}/connect`,{method:'POST'});await api(`/api/channels/${cur}/stats/refresh`,{method:'POST'})}catch(e){}await loadChannels();loadYT()}
+async function refreshYT(){$('ytCard').insertAdjacentHTML('beforeend','<p class="muted">Обновляю…</p>');try{await api(`/api/channels/${cur}/stats/refresh`,{method:'POST'})}catch(e){}loadYT()}
+async function disconnectYT(){if(!confirm('Отключить канал от программы?'))return;await api(`/api/channels/${cur}/disconnect`,{method:'POST'});await loadChannels();loadYT()}
+async function uploadVideo(id){if(!confirm('Загрузить это видео на YouTube с выбранной видимостью?'))return;await api(`/api/videos/${id}/upload`,{method:'POST'});loadVideos()}
+function esc(t){return t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function loadChat(){const H=await api('/api/assistant/history');$('chatLog').innerHTML=H.map(m=>`<div class="msg ${m.role}">${esc(m.content)}</div>`).join('')||'<p class="muted">Привет! Я вижу твои каналы, статистику и видео. Спроси, что выкладывать, почему мало просмотров или как продвигаться.</p>';$('chatLog').scrollTop=1e9}
+function ask(t){tab('a');$('chatIn').value=t;send()}
+async function send(){const t=$('chatIn').value.trim();if(!t)return;$('chatIn').value='';
+ $('chatLog').insertAdjacentHTML('beforeend',`<div class="msg user">${esc(t)}</div><div class="msg assistant" id="live">…</div>`);$('chatLog').scrollTop=1e9;
+ const r=await fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});
+ const rd=r.body.getReader(),dec=new TextDecoder();let out='';const el=$('live');
+ while(true){const {done,value}=await rd.read();if(done)break;out+=dec.decode(value,{stream:true});el.textContent=out;$('chatLog').scrollTop=1e9}
+ el.removeAttribute('id')}
+async function clearChat(){await api('/api/assistant/clear',{method:'POST'});loadChat()}
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.ctrlKey&&document.activeElement.id=='chatIn')send()});
+async function openSettings(){const s=await api('/api/settings');$('model').value=s.model;$('keyState').textContent=s.has_api_key?'✓ ключ сохранён':'ключ не задан';
+ $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('settings').classList.add('on')}
+async function saveSettings(){const body={model:$('model').value};if($('apiKey').value)body.anthropic_api_key=$('apiKey').value;
+ await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const f=$('secretFile').files[0];if(f){await api('/api/youtube/client_secret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:await f.text()})})}
+ $('apiKey').value='';openSettings()}
 </script></body></html>

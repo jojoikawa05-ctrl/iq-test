@@ -46,6 +46,19 @@ CREATE TABLE IF NOT EXISTS videos (
 );
 """
 
+MIGRATIONS = [
+    "ALTER TABLE channels ADD COLUMN yt_channel_id TEXT",
+    "ALTER TABLE channels ADD COLUMN yt_title TEXT",
+    "ALTER TABLE channels ADD COLUMN yt_thumb TEXT",
+    "ALTER TABLE videos ADD COLUMN upload_progress REAL DEFAULT 0",
+    "ALTER TABLE videos ADD COLUMN upload_error TEXT",
+    """CREATE TABLE IF NOT EXISTS snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER, taken REAL,
+        subscribers INTEGER, views INTEGER, videos INTEGER, analytics TEXT)""",
+    """CREATE TABLE IF NOT EXISTS chat (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, content TEXT, created REAL)""",
+]
+
 def conn():
     c = sqlite3.connect(DB_PATH, check_same_thread=False)
     c.row_factory = sqlite3.Row
@@ -54,6 +67,11 @@ def conn():
 _c = conn()
 with _lock:
     _c.executescript(SCHEMA); _c.commit()
+    for m in MIGRATIONS:
+        try:
+            _c.execute(m); _c.commit()
+        except sqlite3.OperationalError:
+            pass
 
 def q(sql, args=(), one=False):
     with _lock:
