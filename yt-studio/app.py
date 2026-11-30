@@ -12,9 +12,9 @@ app = FastAPI(title="YT Studio")
 WEB = os.path.join(db.ROOT, "web")
 
 DEFAULT_CHANNELS = [("iquarium", "IQuarium", "IQ-тесты и головоломки", "#2fb6e8"),
-                    ("torque_tales", "Torque Tales", "Истории легендарных машин", "#ff4632"),
-                    ("ai_money_lab", "AI Money Lab", "ИИ и заработок", "#3cff96"),
-                    ("what_if_tales", "What If Tales", "Анимированные истории", "#ffc846")]
+                    ("torqology", "Torqology", "Истории легендарных машин", "#ff4632"),
+                    ("promptonaire", "Promptonaire", "ИИ и заработок", "#3cff96"),
+                    ("whatifology", "Whatifology", "Анимированные истории", "#ffc846")]
 if not db.q("SELECT id FROM channels LIMIT 1"):
     for slug, name, topic, color in DEFAULT_CHANNELS:
         db.q("INSERT INTO channels (slug, name, topic, color, created) VALUES (?,?,?,?,?)", (slug, name, topic, color, db.now()))

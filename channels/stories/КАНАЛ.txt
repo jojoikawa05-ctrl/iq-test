@@ -1,0 +1,26 @@
+﻿КАНАЛ: Whatifology
+=================================
+
+НАЗВАНИЕ КАНАЛА:  Whatifology
+
+ПСЕВДОНИМ (handle) — пробуй по порядку, YouTube сразу покажет, свободен ли:
+  1) @Whatifology
+  2) @WhatifologyTV
+  3) @WhatifologyHQ
+
+ФАЙЛЫ:
+  avatar_800.png          — фото профиля
+  banner_2560x1440.png    — баннер (шапка)
+
+ОПИСАНИЕ «О КАНАЛЕ» (скопировать целиком):
+Whatifology — animated what-if stories and strange true history.
+What if you were born in Ancient Rome? The man who survived two atomic bombs. The horse that could do math. Fully animated, fact-checked, and made to be binge-watched.
+New episode every week.
+
+КЛЮЧЕВЫЕ СЛОВА КАНАЛА (YouTube Studio → Настройки → Канал → Ключевые слова):
+what if, animated stories, history, strange history, ancient rome, true stories, animation, documentary, facts, whatifology
+
+НАСТРОЙКИ (YouTube Studio → Настройки):
+  - Канал → Страна: по твоей стране; Язык по умолчанию: английский
+  - Загрузка по умолчанию → Аудитория: «Не для детей»
+  - Загрузка по умолчанию → Категория: Образование

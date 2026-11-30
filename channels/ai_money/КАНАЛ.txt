@@ -1,0 +1,26 @@
+﻿КАНАЛ: Promptonaire
+=================================
+
+НАЗВАНИЕ КАНАЛА:  Promptonaire
+
+ПСЕВДОНИМ (handle) — пробуй по порядку, YouTube сразу покажет, свободен ли:
+  1) @Promptonaire
+  2) @PromptonaireAI
+  3) @PromptonaireHQ
+
+ФАЙЛЫ:
+  avatar_800.png          — фото профиля
+  banner_2560x1440.png    — баннер (шапка)
+
+ОПИСАНИЕ «О КАНАЛЕ» (скопировать целиком):
+Promptonaire — real ways people make money with AI.
+Honest breakdowns of AI side hustles, tools and real numbers: what actually pays, what it costs and how long it takes. No hype, no get-rich-quick promises.
+New videos every week. Subscribe and build your AI income the smart way.
+
+КЛЮЧЕВЫЕ СЛОВА КАНАЛА (YouTube Studio → Настройки → Канал → Ключевые слова):
+ai, artificial intelligence, make money with ai, ai side hustle, chatgpt, claude, ai tools, passive income, faceless youtube, online business, promptonaire
+
+НАСТРОЙКИ (YouTube Studio → Настройки):
+  - Канал → Страна: по твоей стране; Язык по умолчанию: английский
+  - Загрузка по умолчанию → Аудитория: «Не для детей»
+  - Загрузка по умолчанию → Категория: Наука и техника

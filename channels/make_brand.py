@@ -6,11 +6,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from make_shorts import text_sprite, emoji_img, FONT_BLACK, FONT_BOLD, paste_center, fit
 
 CH = {
- "ai_money": dict(name="AI MONEY LAB", tag="REAL WAYS PEOPLE MAKE MONEY WITH AI", icon="🤖", icon2="💸",
+ "ai_money": dict(name="PROMPTONAIRE", tag="REAL WAYS PEOPLE MAKE MONEY WITH AI", icon="🤖", icon2="💸",
                   top=(8, 20, 40), bot=(10, 60, 50), acc=(60, 255, 150)),
- "auto": dict(name="TORQUE TALES", tag="THE STORIES BEHIND LEGENDARY CARS", icon="🏎️", icon2="🔥",
+ "auto": dict(name="TORQOLOGY", tag="THE STORIES BEHIND LEGENDARY CARS", icon="🏎️", icon2="🔥",
               top=(30, 10, 12), bot=(8, 8, 10), acc=(255, 70, 50)),
- "stories": dict(name="WHAT IF TALES", tag="ANIMATED STORIES YOU WON'T FORGET", icon="📜", icon2="✨",
+ "stories": dict(name="WHATIFOLOGY", tag="ANIMATED WHAT-IF STORIES & STRANGE HISTORY", icon="📜", icon2="✨",
                  top=(40, 20, 70), bot=(12, 8, 30), acc=(255, 200, 70)),
 }
 
