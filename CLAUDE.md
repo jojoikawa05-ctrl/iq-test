@@ -1,0 +1,32 @@
+# Проект: YouTube-студия (IQuarium + новые каналы)
+
+Владелец — начинающий YouTube-автор, общается по-русски. Цель: несколько каналов, видео делаются кодом
+(генераторы на Python), управление — локальной программой **YT Studio**. Работает на Windows-ноутбуке.
+
+## Что где лежит
+- `yt-studio/` — **главная программа** (локальное веб-приложение, FastAPI + SQLite + HTML/JS, киберпанк-дизайн).
+  - запуск: `yt-studio\start.bat` (сам ставит библиотеки и голос) → открывается http://localhost:8000
+  - обновление: `yt-studio\ОБНОВИТЬ.bat` (git pull + запуск)
+  - `app.py` — API; `worker.py` — очередь рендера (парсит строки `STAGE x` / `PROGRESS a b` из генераторов);
+    `generators.py` — реестр генераторов; `youtube.py` — OAuth/загрузка/аналитика (Google API);
+    `assistant.py` — встроенный ассистент на Claude API (`claude-opus-5-5`); `web/index.html` — весь интерфейс.
+  - данные и секреты: `yt-studio/data/` (НЕ в git): studio.sqlite, settings.json (ключ Claude, PIN), tokens/, client_secret.json.
+  - готовые видео: `yt-studio/channels/<канал>/ready/...` (тоже не в git).
+  - инструкции для владельца: `УСТАНОВКА.txt`, `ПОДКЛЮЧЕНИЕ_YOUTUBE.txt`, `ТЕЛЕФОН_IPHONE.txt`.
+  - iPhone: та же программа открывается по Wi-Fi (сервер слушает 0.0.0.0:8000), вход по PIN, кнопка 📱 показывает QR.
+- `cartoon/` — генераторы мультфильмов. Маскот канала IQuarium — **Профессор Окто** (`octo.py`),
+  выпуски — `octo_episode.py <out.mp4> <id>`, контент выпусков — `octo_eps.py`.
+- `shorts/` — генераторы IQ-Shorts, озвучка Kokoro (`shorts/tts/`, скачивается `python shorts\setup_tts.py`), брендинг.
+- `channels/` — оформление и тексты новых каналов: Promptonaire (ИИ и заработок), Garage Chronicles (@GarageChroniclesTV, истории машин),
+  Whatifology (анимированные истории). План — `channels/ПЛАН_3_КАНАЛОВ.txt`.
+- `videos/` — уже готовые ролики по папкам (Batch 01–03, Long Videos, Professor Octo).
+- `assets/fonts/` — шрифты (Montserrat, Noto Color Emoji), пути в коде относительные.
+
+## Нужно на ноутбуке
+Python 3.12 (в PATH), FFmpeg (`winget install Gyan.FFmpeg`), `pip install -r yt-studio\requirements.txt`.
+
+## Правила работы
+- Перед действиями на компьютере владельца — коротко объясни и спроси разрешения.
+- Не добавляй накрутки, ботов, обход правил YouTube; видео с ИИ помечаются (`containsSyntheticMedia`).
+- Секреты из `yt-studio/data/` никуда не отправлять и не коммитить.
+- Отвечай по-русски, просто, без лишней теории.
