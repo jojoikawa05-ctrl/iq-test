@@ -2,7 +2,7 @@
 import json, os
 import db
 PATH = os.path.join(db.DATA, "settings.json")
-DEFAULTS = {"anthropic_api_key": "", "model": "claude-opus-5-5"}
+DEFAULTS = {"anthropic_api_key": "", "model": "claude-opus-5-5", "pin_hash": ""}
 
 def load():
     try:

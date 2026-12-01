@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YT Studio</title>
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="YT Studio">
+<meta name="theme-color" content="#07070d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07070d;--panel:rgba(18,14,30,.82);--line:#2a1f45;--fg:#eef0ff;--dim:#8c86b3;--yt:#ff0033;--cy:#00f0ff;--mg:#ff2bd6;--ok:#39ff88;--bad:#ff3b5c}
@@ -59,7 +63,18 @@ video{width:100%;background:#000;max-height:380px;border:1px solid var(--line)}
 pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overflow:auto}
 .warn{border-color:var(--bad)!important}.warn:before{background:var(--bad)}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line)}
-@media (max-width:1100px){.wrap{grid-template-columns:1fr;height:auto}aside,section{border:0}}
+#mnav{display:none}
+@media (max-width:1100px) and (min-width:801px){.wrap{grid-template-columns:1fr;height:auto}aside,section{border:0}}
+@media (max-width:800px){
+ header{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}.glitch,#health{display:none}header h1{font-size:16px}
+ .wrap{display:block;height:auto;padding-bottom:84px}aside,main,section{display:none;border:0;padding:14px 16px}
+ body[data-p="ch"] aside,body[data-p="main"] main,body[data-p="side"] section{display:block}
+ #chatLog{height:calc(100vh - 430px)}.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:17px}
+ #mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(7,7,13,.96);border-top:1px solid var(--yt);
+  padding:6px 6px max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(255,0,51,.25)}
+ #mnav a{flex:1;text-align:center;color:var(--dim);text-decoration:none;font:700 11px Orbitron,sans-serif;letter-spacing:1px;padding:6px 0}
+ #mnav a b{display:block;font-size:20px;font-family:system-ui}#mnav a.on{color:var(--cy);text-shadow:0 0 8px var(--cy)}
+ input,select,textarea{font-size:16px}}
 
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;font-size:12px;padding:8px}
 .tabs button.off{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--dim)}
@@ -82,7 +97,7 @@ a{color:var(--cy)}
 .up{font-size:13px;color:var(--cy)}
 </style></head><body>
 <header><div class="logo"><div class="play"></div><h1>YT<span>//</span>STUDIO</h1></div><span class="glitch">NEON CONTROL ROOM · ВСЕ КАНАЛЫ</span>
- <div id="health"></div><button class="ghost" onclick="openSettings()">⚙ Настройки</button></header>
+ <div id="health"></div><button class="ghost" onclick="openPhone()">📱</button><button class="ghost" onclick="openSettings()">⚙</button></header>
 <div class="wrap">
 <aside>
   <h2>Каналы</h2><div id="channels"></div>
@@ -117,12 +132,26 @@ a{color:var(--cy)}
   </div>
 </section>
 </div>
+<nav id="mnav"><a data-n="ch" onclick="nav('ch')"><b>📺</b>Каналы</a><a data-n="main" onclick="nav('main')"><b>🎬</b>Видео</a>
+<a data-n="q" onclick="nav('q')"><b>⏳</b>Очередь</a><a data-n="a" onclick="nav('a')"><b>🧠</b>Ассистент</a></nav>
+<div class="modal" id="phone"><div class="card" style="text-align:center">
+  <h2>YT Studio на iPhone</h2>
+  <p class="muted">iPhone и ноутбук должны быть в одной Wi-Fi сети, программа на ноутбуке запущена.</p>
+  <div id="qr" style="background:#fff;display:inline-block;padding:10px;margin:8px 0"></div>
+  <p><b id="purl" style="font-size:20px;color:var(--cy)"></b></p>
+  <ol class="muted" style="text-align:left">
+   <li>Наведи камеру iPhone на QR-код (или открой адрес в Safari).</li><li>Введи PIN.</li>
+   <li>Внизу Safari «Поделиться» ⬆ → <b>«На экран “Домой”»</b> → Добавить. Готово — иконка как у приложения.</li></ol>
+  <p id="pinWarn" style="color:var(--bad)"></p>
+  <button class="ghost" onclick="$('phone').classList.remove('on')">Закрыть</button></div></div>
 <div class="modal" id="settings"><div class="card">
   <h2>Настройки</h2>
   <p class="muted">Всё хранится только на этом ноутбуке (папка yt-studio/data).</p>
   <label>Claude API-ключ (console.anthropic.com → API Keys)</label><input id="apiKey" type="password" placeholder="sk-ant-...">
   <div class="muted" id="keyState"></div>
   <label>Модель ассистента</label><select id="model"><option value="claude-opus-5-5">Claude Opus 5.5 (лучшее качество)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (дешевле)</option></select>
+  <label>PIN для входа с телефона (минимум 4 цифры)</label><input id="pin" type="password" inputmode="numeric" placeholder="например 2580">
+  <div class="muted" id="pinState"></div>
   <label>YouTube: файл client_secret.json (Google Cloud → OAuth client → Desktop app)</label>
   <input type="file" id="secretFile" accept=".json"><div class="muted" id="secretState"></div>
   <p class="muted">Пошагово: файл <b>yt-studio/ПОДКЛЮЧЕНИЕ_YOUTUBE.txt</b>.</p>
@@ -136,7 +165,7 @@ async function api(u,o){const r=await fetch(u,o);if(!r.ok){alert((await r.json()
 async function loadChannels(){CH=await api('/api/channels');if(!cur&&CH.length)cur=CH[0].id;
  $('channels').innerHTML=CH.map(c=>`<div class="ch ${c.id==cur?'active':''}" onclick="pick(${c.id})"><span class="dot" style="background:${c.color}"></span><div>${c.name}<small>${c.topic||''} · готово ${c.counts.ready}</small></div></div>`).join('');
  const c=CH.find(x=>x.id==cur);$('chTitle').textContent=c?c.name:'—'}
-function pick(id){cur=id;loadChannels().then(loadYT);loadVideos()}
+function pick(id){cur=id;loadChannels().then(loadYT);loadVideos();if(innerWidth<=800)nav('main')}
 async function loadGen(){GEN=await api('/api/generators');$('gen').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.label}</option>`).join('');renderParams()}
 function renderParams(){const g=GEN.find(x=>x.id==$('gen').value);$('params').innerHTML=(g?g.params:[]).map(p=>p.type=='select'?
  `<label>${p.label}</label><select data-p="${p.name}">${Object.entries(p.options).map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`).join('')}</select>`:
@@ -199,10 +228,15 @@ async function send(){const t=$('chatIn').value.trim();if(!t)return;$('chatIn').
  el.removeAttribute('id')}
 async function clearChat(){await api('/api/assistant/clear',{method:'POST'});loadChat()}
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.ctrlKey&&document.activeElement.id=='chatIn')send()});
+async function openPhone(){const p=await api('/api/phone');$('qr').innerHTML=p.qr_svg;$('purl').textContent=p.url;
+ $('pinWarn').textContent=p.pin_set?'':'Сначала задай PIN в ⚙ Настройках — без него телефон не пустит.';$('phone').classList.add('on')}
+function nav(p){document.querySelectorAll('#mnav a').forEach(a=>a.classList.toggle('on',a.dataset.n==p));
+ if(p=='q'||p=='a'){document.body.dataset.p='side';tab(p)}else document.body.dataset.p=p;window.scrollTo(0,0)}
+if(innerWidth<=800)nav('main');
 async function openSettings(){const s=await api('/api/settings');$('model').value=s.model;$('keyState').textContent=s.has_api_key?'✓ ключ сохранён':'ключ не задан';
- $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('settings').classList.add('on')}
-async function saveSettings(){const body={model:$('model').value};if($('apiKey').value)body.anthropic_api_key=$('apiKey').value;
+ $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('pinState').textContent=s.pin_set?'✓ PIN задан':'PIN не задан';$('settings').classList.add('on')}
+async function saveSettings(){const body={model:$('model').value};if($('apiKey').value)body.anthropic_api_key=$('apiKey').value;if($('pin').value)body.pin=$('pin').value;
  await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const f=$('secretFile').files[0];if(f){await api('/api/youtube/client_secret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:await f.text()})})}
- $('apiKey').value='';openSettings()}
+ $('apiKey').value='';$('pin').value='';openSettings()}
 </script></body></html>

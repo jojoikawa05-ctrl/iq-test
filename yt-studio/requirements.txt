@@ -5,6 +5,7 @@ google-auth-oauthlib
 kokoro-onnx
 numpy
 pillow
+qrcode
 scipy
 skia-python
 soundfile

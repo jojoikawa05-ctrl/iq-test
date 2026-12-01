@@ -9,6 +9,66 @@ from fastapi.responses import StreamingResponse
 from generators import GENERATORS, public_list
 
 app = FastAPI(title="YT Studio")
+
+# ---------------------------------------------------------------- phone access (same Wi-Fi) protected by a PIN
+import hashlib, secrets, socket
+from fastapi import Request
+from fastapi.responses import JSONResponse, HTMLResponse
+_sessions = set()
+def _hash(pin):
+    return hashlib.sha256(("ytstudio:" + pin).encode()).hexdigest()
+def _is_local(req):
+    return req.client is not None and req.client.host in ("127.0.0.1", "::1", "localhost")
+OPEN_PATHS = ("/login", "/api/login", "/manifest.json", "/icons/")
+
+@app.middleware("http")
+async def pin_guard(request: Request, call_next):
+    if _is_local(request) or request.url.path.startswith(OPEN_PATHS):
+        return await call_next(request)
+    if request.cookies.get("yts") in _sessions:
+        return await call_next(request)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": "Нужен вход по PIN"}, status_code=401)
+    return HTMLResponse(LOGIN_HTML)
+
+LOGIN_HTML = """<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
+<link rel=apple-touch-icon href=/icons/apple-touch-icon.png><link rel=manifest href=/manifest.json><title>YT Studio</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#07070d;color:#eef0ff;font:17px system-ui}
+.b{width:min(340px,90vw);text-align:center}h1{font-weight:800;letter-spacing:2px}h1 span{color:#00f0ff}
+input{width:100%;box-sizing:border-box;font-size:28px;text-align:center;letter-spacing:10px;padding:12px;background:#0f0f18;color:#fff;border:1px solid #00f0ff;margin:14px 0}
+button{width:100%;padding:14px;background:#ff0033;color:#fff;border:0;font-weight:800;letter-spacing:2px;font-size:16px}p{color:#ff5a6a}</style></head>
+<body><div class=b><h1>YT<span>//</span>STUDIO</h1><div>Введите PIN</div><input id=p type=password inputmode=numeric autofocus><button onclick=go()>ВОЙТИ</button><p id=e></p></div>
+<script>async function go(){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.getElementById('p').value})});
+if(r.ok)location.href='/';else document.getElementById('e').textContent=(await r.json()).detail}
+document.getElementById('p').addEventListener('keydown',e=>{if(e.key=='Enter')go()})</script></body></html>"""
+
+class PinIn(BaseModel):
+    pin: str
+
+@app.post("/api/login")
+def login(p: PinIn):
+    h = settings.load().get("pin_hash")
+    if not h:
+        raise HTTPException(400, "PIN ещё не задан: на ноутбуке откройте ⚙ Настройки → PIN для телефона.")
+    if _hash(p.pin) != h:
+        raise HTTPException(401, "Неверный PIN")
+    tok = secrets.token_urlsafe(24); _sessions.add(tok)
+    r = JSONResponse({"ok": True}); r.set_cookie("yts", tok, max_age=60 * 60 * 24 * 30, httponly=True, samesite="lax")
+    return r
+
+def _lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("8.8.8.8", 80)); ip = s.getsockname()[0]; s.close(); return ip
+    except Exception:
+        return "127.0.0.1"
+
+@app.get("/api/phone")
+def phone():
+    import qrcode, qrcode.image.svg, io
+    url = f"http://{_lan_ip()}:8000"
+    buf = io.BytesIO(); qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
+    return dict(url=url, qr_svg=buf.getvalue().decode(), pin_set=bool(settings.load().get("pin_hash")))
 WEB = os.path.join(db.ROOT, "web")
 
 DEFAULT_CHANNELS = [("iquarium", "IQuarium", "IQ-тесты и головоломки", "#2fb6e8"),
@@ -137,15 +197,21 @@ def _channel(cid):
 @app.get("/api/settings")
 def get_settings():
     s = settings.load()
-    return dict(model=s["model"], has_api_key=bool(s["anthropic_api_key"]), has_client_secret=youtube.has_client_secret())
+    return dict(model=s["model"], has_api_key=bool(s["anthropic_api_key"]), has_client_secret=youtube.has_client_secret(), pin_set=bool(s.get("pin_hash")))
 
 class SettingsIn(BaseModel):
     anthropic_api_key: str | None = None
     model: str | None = None
+    pin: str | None = None
 
 @app.post("/api/settings")
-def set_settings(s: SettingsIn):
-    settings.save(anthropic_api_key=s.anthropic_api_key or None, model=s.model or None)
+def set_settings(s: SettingsIn, request: Request):
+    if not _is_local(request) and (s.pin or s.anthropic_api_key):
+        raise HTTPException(403, "Ключ и PIN меняются только на ноутбуке.")
+    if s.pin is not None and s.pin != "" and (not s.pin.isdigit() or len(s.pin) < 4):
+        raise HTTPException(400, "PIN — минимум 4 цифры.")
+    settings.save(anthropic_api_key=s.anthropic_api_key or None, model=s.model or None,
+                  pin_hash=_hash(s.pin) if s.pin else None)
     return get_settings()
 
 class SecretIn(BaseModel):
