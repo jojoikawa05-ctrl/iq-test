@@ -8,7 +8,7 @@ from make_shorts import text_sprite, emoji_img, FONT_BLACK, FONT_BOLD, paste_cen
 CH = {
  "ai_money": dict(name="PROMPTONAIRE", tag="REAL WAYS PEOPLE MAKE MONEY WITH AI", icon="🤖", icon2="💸",
                   top=(8, 20, 40), bot=(10, 60, 50), acc=(60, 255, 150)),
- "auto": dict(name="TORQOLOGY", tag="THE STORIES BEHIND LEGENDARY CARS", icon="🏎️", icon2="🔥",
+ "auto": dict(name="GARAGE CHRONICLES", tag="THE STORIES BEHIND LEGENDARY CARS", icon="🏎️", icon2="🔥",
               top=(30, 10, 12), bot=(8, 8, 10), acc=(255, 70, 50)),
  "stories": dict(name="WHATIFOLOGY", tag="ANIMATED WHAT-IF STORIES & STRANGE HISTORY", icon="📜", icon2="✨",
                  top=(40, 20, 70), bot=(12, 8, 30), acc=(255, 200, 70)),

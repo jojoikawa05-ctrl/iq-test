@@ -3,7 +3,7 @@
 
 Лучше с компьютера (на телефоне нужна «Версия для ПК» в браузере).
 
-ДЛЯ КАЖДОГО КАНАЛА (Promptonaire, Torqology, Whatifology):
+ДЛЯ КАЖДОГО КАНАЛА (Promptonaire, Garage Chronicles, Whatifology):
 1. Открой  https://www.youtube.com/channel_switcher
 2. Нажми «Создать канал».
 3. Название — из файла КАНАЛ.txt в папке канала. Нажми «Создать».

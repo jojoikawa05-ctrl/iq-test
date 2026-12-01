@@ -1,24 +1,24 @@
-﻿КАНАЛ: Torqology
+﻿КАНАЛ: Garage Chronicles
 =================================
 
-НАЗВАНИЕ КАНАЛА:  Torqology
+НАЗВАНИЕ КАНАЛА:  Garage Chronicles
 
 ПСЕВДОНИМ (handle) — пробуй по порядку, YouTube сразу покажет, свободен ли:
-  1) @Torqology
-  2) @TorqologyTV
-  3) @TorqologyHQ
+  1) @GarageChroniclesTV
+  2) @GarageChroniclesHQ
+  3) @GarageChronicles_TV
 
 ФАЙЛЫ:
   avatar_800.png          — фото профиля
   banner_2560x1440.png    — баннер (шапка)
 
 ОПИСАНИЕ «О КАНАЛЕ» (скопировать целиком):
-Torqology — the stories behind legendary cars.
+Garage Chronicles — the stories behind legendary cars.
 How the BMW M3 became a legend, why the Supra is worth a fortune, the tractor maker who built Lamborghini. Animated car history, engineering and the people behind the machines.
 New story every week.
 
 КЛЮЧЕВЫЕ СЛОВА КАНАЛА (YouTube Studio → Настройки → Канал → Ключевые слова):
-cars, car history, bmw m3, supra, porsche, lamborghini, jdm, supercars, automotive, car stories, torqology
+cars, car history, bmw m3, supra, porsche, lamborghini, jdm, supercars, automotive, car stories, garage chronicles
 
 НАСТРОЙКИ (YouTube Studio → Настройки):
   - Канал → Страна: по твоей стране; Язык по умолчанию: английский

@@ -12,7 +12,7 @@ app = FastAPI(title="YT Studio")
 WEB = os.path.join(db.ROOT, "web")
 
 DEFAULT_CHANNELS = [("iquarium", "IQuarium", "IQ-тесты и головоломки", "#2fb6e8"),
-                    ("torqology", "Torqology", "Истории легендарных машин", "#ff4632"),
+                    ("garage_chronicles", "Garage Chronicles", "Истории легендарных машин", "#ff4632"),
                     ("promptonaire", "Promptonaire", "ИИ и заработок", "#3cff96"),
                     ("whatifology", "Whatifology", "Анимированные истории", "#ffc846")]
 if not db.q("SELECT id FROM channels LIMIT 1"):
