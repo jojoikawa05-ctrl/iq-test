@@ -105,8 +105,22 @@ def latest(channel_id):
     return s
 
 # ---------------------------------------------------------------- upload
-def upload(video, channel, path):
-    """Resumable upload in a background thread; progress stored in videos.upload_progress."""
+def upload_body(video, publish_at=None):
+    """Request body for videos.insert. publish_at (unix time, future) = scheduled: private now, public at that moment."""
+    status = dict(privacyStatus=video["visibility"], selfDeclaredMadeForKids=False,
+                  containsSyntheticMedia=bool(video["ai_disclosure"]))
+    if publish_at:
+        status["privacyStatus"] = "private"
+        status["publishAt"] = datetime.datetime.fromtimestamp(publish_at, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    return dict(
+        snippet=dict(title=video["title"][:100], description=video["description"][:5000],
+                     tags=[t.strip() for t in (video["tags"] or "").split(",") if t.strip()][:30], categoryId="27"),
+        status=status,
+    )
+
+def upload(video, channel, path, publish_at=None, on_done=None):
+    """Resumable upload in a background thread; progress stored in videos.upload_progress.
+    on_done(ok: bool, info: str) is called at the end (used by the autopilot journal)."""
     def run():
         from googleapiclient.discovery import build
         from googleapiclient.http import MediaFileUpload
@@ -115,12 +129,7 @@ def upload(video, channel, path):
             if not c:
                 raise RuntimeError("Канал не подключён к YouTube.")
             yt = build("youtube", "v3", credentials=c, cache_discovery=False)
-            body = dict(
-                snippet=dict(title=video["title"][:100], description=video["description"][:5000],
-                             tags=[t.strip() for t in (video["tags"] or "").split(",") if t.strip()][:30], categoryId="27"),
-                status=dict(privacyStatus=video["visibility"], selfDeclaredMadeForKids=False,
-                            containsSyntheticMedia=bool(video["ai_disclosure"])),
-            )
+            body = upload_body(video, publish_at)
             media = MediaFileUpload(path, mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
             req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
             resp = None
@@ -128,9 +137,13 @@ def upload(video, channel, path):
                 status, resp = req.next_chunk()
                 if status:
                     db.q("UPDATE videos SET upload_progress=? WHERE id=?", (status.progress(), video["id"]))
-            db.q("UPDATE videos SET status='published', youtube_id=?, upload_progress=1, upload_error=NULL WHERE id=?",
-                 (resp["id"], video["id"]))
+            db.q("UPDATE videos SET status='published', youtube_id=?, upload_progress=1, upload_error=NULL, publish_at=? WHERE id=?",
+                 (resp["id"], publish_at, video["id"]))
+            if on_done:
+                on_done(True, resp["id"])
         except Exception as e:
             db.q("UPDATE videos SET upload_error=?, upload_progress=0 WHERE id=?", (str(e)[:500], video["id"]))
+            if on_done:
+                on_done(False, str(e)[:300])
     db.q("UPDATE videos SET upload_progress=0.001, upload_error=NULL WHERE id=?", (video["id"],))
     threading.Thread(target=run, daemon=True).start()

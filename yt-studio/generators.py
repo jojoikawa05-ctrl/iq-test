@@ -14,6 +14,15 @@ def _octo_episodes():
         return {}
 
 GENERATORS = {
+    "ai_video": dict(
+        label="Claude · видео на любую тему (для любого канала)",
+        params=[dict(name="date", label="Дата публикации (необязательно)", type="date")],
+        prompt=dict(label="Тема видео", required=True,
+                    placeholder="Например: почему кошки всегда падают на лапы. Можно по-русски — Claude напишет сценарий на языке канала."),
+        cmd=lambda out, p: [PY, os.path.join(REPO, "yt-studio", "render_video.py"), out, str(p.get("_job", ""))],
+        cwd=os.path.join(REPO, "yt-studio"),
+        meta=lambda p: dict(title="", description="", tags=""),
+    ),
     "octo_episode": dict(
         label="Professor Octo — IQ Short (2 задачи)",
         params=[dict(name="episode", label="Выпуск", type="select", options=_octo_episodes)],
@@ -47,5 +56,6 @@ def public_list():
             if callable(p.get("options")):
                 p["options"] = p["options"]()
             ps.append(p)
-        out.append(dict(id=k, label=g["label"], params=ps))
+        out.append(dict(id=k, label=g["label"], params=ps,
+                        prompt=g.get("prompt") or dict(label="Запрос / заметка (что сделать)", required=False, placeholder="")))
     return out

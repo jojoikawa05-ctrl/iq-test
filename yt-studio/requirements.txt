@@ -9,4 +9,5 @@ qrcode
 scipy
 skia-python
 soundfile
+tzdata
 uvicorn

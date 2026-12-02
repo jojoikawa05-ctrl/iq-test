@@ -23,7 +23,7 @@ def _run(job):
     t0 = time.time(); hist = []; log = []
     try:
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-        p = subprocess.Popen(g["cmd"](out, params), cwd=g["cwd"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+        p = subprocess.Popen(g["cmd"](out, dict(params, _job=jid)), cwd=g["cwd"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
                              text=True, encoding="utf-8", errors="replace", bufsize=1)
         _procs[jid] = p
         for line in p.stdout:
@@ -40,7 +40,7 @@ def _run(job):
                 continue
             m = re.match(r"STAGE (\S+)", line)
             if m:
-                names = {"voice": "озвучка", "render": "рендер"}
+                names = {"script": "сценарий", "voice": "озвучка", "render": "рендер"}
                 db.q("UPDATE jobs SET stage=? WHERE id=?", (names.get(m.group(1), m.group(1)), jid)); continue
             if line and "Fontconfig" not in line:
                 log.append(line); log[:] = log[-40:]
@@ -55,7 +55,13 @@ def _run(job):
         folder = f"{stamp}_job{jid}"
         dest = channel_dir(ch["slug"], os.path.join("ready", folder))
         shutil.move(out, os.path.join(dest, "video.mp4"))
-        meta = g["meta"](params); meta.update(prompt=job["prompt"], generator=job["generator"], params=params)
+        meta = g["meta"](params)
+        side = out + ".json"                      # generators may report title/description/script themselves
+        if os.path.exists(side):
+            with open(side, encoding="utf-8") as f:
+                meta.update(json.load(f))
+            os.remove(side)
+        meta.update(prompt=job["prompt"], generator=job["generator"], params=params)
         json.dump(meta, open(os.path.join(dest, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         vid = db.q("INSERT INTO videos (channel_id, folder, title, description, tags, created) VALUES (?,?,?,?,?,?)",
                    (ch["id"], os.path.join("ready", folder), meta.get("title", ""), meta.get("description", ""), meta.get("tags", ""), db.now()))

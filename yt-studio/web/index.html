@@ -72,7 +72,7 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
  #chatLog{height:calc(100vh - 430px)}.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:17px}
  #mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(7,7,13,.96);border-top:1px solid var(--yt);
   padding:6px 6px max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(255,0,51,.25)}
- #mnav a{flex:1;text-align:center;color:var(--dim);text-decoration:none;font:700 11px Orbitron,sans-serif;letter-spacing:1px;padding:6px 0}
+ #mnav a{flex:1;min-width:0;text-align:center;color:var(--dim);text-decoration:none;font:700 9px Orbitron,sans-serif;letter-spacing:0;padding:6px 0;overflow:hidden;text-overflow:ellipsis}
  #mnav a b{display:block;font-size:20px;font-family:system-ui}#mnav a.on{color:var(--cy);text-shadow:0 0 8px var(--cy)}
  input,select,textarea{font-size:16px}}
 
@@ -95,6 +95,15 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
 .modal.on{display:flex}.modal .card{width:min(640px,94vw);max-height:90vh;overflow:auto}
 a{color:var(--cy)}
 .up{font-size:13px;color:var(--cy)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary h2{display:inline;margin:0}details>summary:after{content:" ▾";color:var(--cy)}details[open]>summary:after{content:" ▴"}
+input[type=color]{height:40px;padding:3px}
+.ok{color:var(--ok)}.hint{font-size:14px;margin:8px 0;color:var(--dim)}.hint.bad{color:#ffb347}
+.pday{font:700 12px Orbitron,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--cy);margin:16px 0 6px}.pday.late{color:#ffb347}
+.pl{border:1px solid var(--line);border-left:3px solid var(--mg);padding:10px 12px;margin-bottom:8px;background:rgba(5,5,12,.55)}
+.pl.done{border-left-color:var(--ok)}.pl.skipped{opacity:.5}.pl.failed{border-left-color:var(--bad)}.pl.approved{border-left-color:var(--cy)}
+.pl .t{margin:4px 0}.pl .row button{font-size:11px;padding:6px 10px}.pl b{font-family:Orbitron,sans-serif;font-size:13px}
 </style></head><body>
 <header><div class="logo"><div class="play"></div><h1>YT<span>//</span>STUDIO</h1></div><span class="glitch">NEON CONTROL ROOM · ВСЕ КАНАЛЫ</span>
  <div id="health"></div><button class="ghost" onclick="openPhone()">📱</button><button class="ghost" onclick="openSettings()">⚙</button></header>
@@ -108,18 +117,21 @@ a{color:var(--cy)}
   <div id="healthCard"></div>
   <h2 id="chTitle">—</h2>
   <div class="card" id="ytCard"></div>
+  <div class="card" id="profCard"></div>
+  <div class="card" id="planCard"></div>
   <div class="card">
     <h2>Создать видео</h2>
     <label>Генератор</label><select id="gen" onchange="renderParams()"></select>
+    <div id="genHint" class="hint"></div>
     <div id="params"></div>
-    <label>Запрос / заметка (что сделать)</label><textarea id="prompt" placeholder="Например: выпуск про BMW M3, 10 минут"></textarea>
+    <label id="promptLabel">Запрос / заметка (что сделать)</label><textarea id="prompt"></textarea>
     <div style="height:8px"></div><button onclick="addJob()">В очередь</button>
   </div>
   <h2>Видео канала</h2><div id="videos" class="grid"></div>
 </main>
 <section>
   <div class="tabs"><button id="tabQ" onclick="tab('q')">Очередь</button><button id="tabA" class="off" onclick="tab('a')">🧠 Ассистент</button></div>
-  <div id="paneQ"><div id="jobs"></div></div>
+  <div id="paneQ"><div class="card" id="apCard"></div><h2>Очередь видео</h2><div id="jobs"></div></div>
   <div id="paneA" style="display:none">
     <div class="quick">
       <button class="ghost" onclick="ask('Проанализируй все мои каналы: что работает, что нет, и дай план на неделю.')">Анализ всех каналов</button>
@@ -132,7 +144,7 @@ a{color:var(--cy)}
   </div>
 </section>
 </div>
-<nav id="mnav"><a data-n="ch" onclick="nav('ch')"><b>📺</b>Каналы</a><a data-n="main" onclick="nav('main')"><b>🎬</b>Видео</a>
+<nav id="mnav"><a data-n="ch" onclick="nav('ch')"><b>📺</b>Каналы</a><a data-n="main" onclick="nav('main')"><b>🎬</b>Видео</a><a data-n="plan" onclick="nav('plan')"><b>📅</b>План</a>
 <a data-n="q" onclick="nav('q')"><b>⏳</b>Очередь</a><a data-n="a" onclick="nav('a')"><b>🧠</b>Ассистент</a></nav>
 <div class="modal" id="phone"><div class="card" style="text-align:center">
   <h2>YT Studio на iPhone</h2>
@@ -165,11 +177,106 @@ async function api(u,o){const r=await fetch(u,o);if(!r.ok){alert((await r.json()
 async function loadChannels(){CH=await api('/api/channels');if(!cur&&CH.length)cur=CH[0].id;
  $('channels').innerHTML=CH.map(c=>`<div class="ch ${c.id==cur?'active':''}" onclick="pick(${c.id})"><span class="dot" style="background:${c.color}"></span><div>${c.name}<small>${c.topic||''} · готово ${c.counts.ready}</small></div></div>`).join('');
  const c=CH.find(x=>x.id==cur);$('chTitle').textContent=c?c.name:'—'}
-function pick(id){cur=id;loadChannels().then(loadYT);loadVideos();if(innerWidth<=800)nav('main')}
+function pick(id){cur=id;loadChannels().then(()=>{loadYT();loadProfile();renderPlanCard()});loadVideos();if(innerWidth<=800)nav('main')}
+let OPT=null,profOpen=false;
+const attr=s=>esc(String(s??'')).replace(/"/g,'&quot;');
+async function loadOpt(){OPT=await api('/api/profile-options')}
 async function loadGen(){GEN=await api('/api/generators');$('gen').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.label}</option>`).join('');renderParams()}
 function renderParams(){const g=GEN.find(x=>x.id==$('gen').value);$('params').innerHTML=(g?g.params:[]).map(p=>p.type=='select'?
  `<label>${p.label}</label><select data-p="${p.name}">${Object.entries(p.options).map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`).join('')}</select>`:
- `<label>${p.label}</label><input data-p="${p.name}">`).join('')}
+ `<label>${p.label}</label><input data-p="${p.name}" type="${p.type=='date'?'date':'text'}">`).join('');
+ const pr=(g&&g.prompt)||{label:'Запрос / заметка',placeholder:''};$('promptLabel').textContent=pr.label+(pr.required?' *':'');$('prompt').placeholder=pr.placeholder||'';
+ $('genHint').className='hint'+(g&&g.id=='ai_video'&&OPT&&!OPT.has_claude?' bad':'');
+ $('genHint').innerHTML=g&&g.id=='ai_video'?(OPT&&OPT.has_claude?'✓ Сценарий напишет Claude по профилю канала (формат, голос, стиль — в «Профиле канала» выше).':
+  '⚠ Claude не подключён (нет API-ключа в ⚙). Пока можно написать весь текст озвучки по-английски самому — каждое предложение станет сценой.'):''}
+function sel(id,o,v){return `<select id="${id}">${Object.entries(o).map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('')}</select>`}
+function loadProfile(){const c=CH.find(x=>x.id==cur);if(!c||!OPT)return;const p=c.profile;
+ $('profCard').innerHTML=`<details ${profOpen?'open':''} ontoggle="profOpen=this.open"><summary><h2>Профиль канала</h2>
+  <div class="muted">${OPT.formats[p.format]} · ${p.duration} с · голос ${OPT.voices[p.voice].split(' — ')[0]} · ${OPT.styles[p.style]}</div></summary>
+  <p class="muted">По этому профилю Claude пишет сценарии, а программа собирает видео для канала «${esc(c.name)}».</p>
+  <label>О чём канал</label><input id="pfTopic" value="${attr(c.topic)}">
+  <div class="two"><div><label>Формат</label>${sel('pfFormat',OPT.formats,p.format)}</div><div><label>Длительность, сек</label><input id="pfDur" type="number" value="${p.duration}"></div></div>
+  <div class="two"><div><label>Голос</label>${sel('pfVoice',OPT.voices,p.voice)}</div><div><label>Оформление</label>${sel('pfStyle',OPT.styles,p.style)}</div></div>
+  <div class="two"><div><label>Цвет канала</label><input id="pfColor" type="color" value="${attr(c.color)}"></div><div><label>Язык видео</label>${sel('pfLang',OPT.languages,p.language)}</div></div>
+  <label>Аудитория (для кого видео)</label><input id="pfAud" value="${attr(p.audience)}" placeholder="Например: взрослые из США, любят науку и необычные факты">
+  <label>Тон</label><input id="pfTone" value="${attr(p.tone)}" placeholder="Например: уверенный, с юмором, без воды">
+  <label>Правила канала</label><textarea id="pfRules" placeholder="Что всегда делать и чего избегать. Например: только проверенные факты, без политики">${esc(p.rules)}</textarea>
+  <label>Призыв в конце видео</label><input id="pfCta" value="${attr(p.cta)}">
+  <div class="two"><div><label>Время публикации</label><input id="pfTime" type="time" value="${p.post_time}"></div><div><label>Видео в день</label>${sel('pfPerDay',{1:'1',2:'2',3:'3'},p.per_day)}</div></div>
+  <label>Часовой пояс времени публикации</label>${sel('pfTz',OPT.timezones,p.tz)}<div class="muted" id="pfTzHint"></div>
+  <label>🤖 Автопилот</label>${sel('pfAuto',OPT.autopilot,p.autopilot)}
+  <div class="muted">«С моим одобрением» — Claude предлагает темы и делает видео, но темы и готовые видео ждут вашего «одобрить».
+   «Полный автопилот» — всё само: темы, видео, загрузка на YouTube к нужному времени. Ноутбук должен быть включён.</div>
+  <p class="muted">Голоса пока только английские: Claude пишет сценарий на английском, даже если тему вы пишете по-русски.</p>
+  <div class="row"><button onclick="saveProfile()">Сохранить профиль</button><span id="pfOk" class="ok"></span></div></details>`;
+ $('pfFormat').onchange=()=>{const l=OPT.limits[$('pfFormat').value];const d=+$('pfDur').value;if(d<l.min||d>l.max)$('pfDur').value=l.default};
+ const tzHint=()=>{const z=$('pfTz').value,t=$('pfTime').value;$('pfTzHint').textContent=z=='local'?'':`${t} (${OPT.timezones[z]}) = ${localOf(t,z)} по времени этого устройства`};
+ $('pfTz').onchange=tzHint;$('pfTime').oninput=tzHint;tzHint()}
+function localOf(hm,tz){/* time hm in zone tz (tomorrow) -> HH:MM on this device */
+ const [h,m]=hm.split(':').map(Number);const d=new Date(Date.now()+864e5);
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d);
+ const g=k=>+parts.find(p=>p.type==k).value;const asUtc=Date.UTC(g('year'),g('month')-1,g('day'),g('hour'),g('minute'));const off=asUtc-Math.floor(d.getTime()/6e4)*6e4;
+ const target=Date.UTC(g('year'),g('month')-1,g('day'),h,m)-off;return new Date(target).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+async function saveProfile(){const c=CH.find(x=>x.id==cur);
+ await api(`/api/channels/${cur}/profile`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:$('pfTopic').value,color:$('pfColor').value,
+  profile:{format:$('pfFormat').value,duration:+$('pfDur').value,voice:$('pfVoice').value,style:$('pfStyle').value,language:$('pfLang').value,
+   audience:$('pfAud').value,tone:$('pfTone').value,rules:$('pfRules').value,cta:$('pfCta').value,post_time:$('pfTime').value,per_day:+$('pfPerDay').value,
+   tz:$('pfTz').value,autopilot:$('pfAuto').value}})});loadAP();
+ await loadChannels();loadProfile();$('pfOk').textContent='✓ Сохранено'}
+// ---------------------------------------------------------------- content plan
+let PLAN=null,planCh=null;
+const isoDay=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+const PCLS={idea:'',approved:'approved',queued:'running',done:'done',failed:'failed',skipped:''};
+function renderPlanCard(){const c=CH.find(x=>x.id==cur);if(!c)return;planCh=cur;
+ $('planCard').innerHTML=`<h2>📅 Контент-план</h2>
+  <p class="muted">Что и когда выходит на канале «${esc(c.name)}». Одобренные темы превращаются в видео кнопкой «Сделать».</p>
+  <div class="row"><button class="ghost" onclick="suggestPlan()">🧠 Claude: темы на 7 дней</button><button class="ghost" onclick="makeApproved()">▶ Сделать все одобренные</button></div>
+  <div id="planMsg" class="hint"></div>
+  <div class="two"><div><label>Дата</label><input type="date" id="plDay" value="${isoDay(new Date(Date.now()+864e5))}"></div>
+   <div><label>Время · ${OPT.timezones[c.profile.tz]}</label><input type="time" id="plTime" value="${c.profile.post_time}"></div></div>
+  <label>Тема</label><textarea id="plTopic" placeholder="О чём видео — можно по-русски"></textarea>
+  <div style="height:8px"></div><button onclick="addPlan()">Добавить в план</button>
+  <div id="planList"></div>`;loadPlan()}
+async function loadPlan(){if(!cur)return;const want=cur;const r=await api('/api/plan?channel_id='+cur);if(want!=cur)return;PLAN=r;
+ const by={};r.items.forEach(i=>(by[i.day]=by[i.day]||[]).push(i));
+ $('planList').innerHTML=Object.keys(by).sort().map(d=>{const late=d<r.today&&by[d].some(i=>!['done','skipped'].includes(i.status));
+  return `<div class="pday ${late?'late':''}">${dayName(d)}${d==r.today?' · сегодня':''}${late?' · просрочено':''}</div>`+by[d].map(planItem).join('')}).join('')
+  ||'<p class="muted">План пуст. Добавьте тему выше или попросите Claude предложить темы.</p>'}
+function planItem(i){const S=PLAN.statuses;const b=[];
+ if(i.status=='idea')b.push(`<button onclick="planSet(${i.id},'approved')">✓ Одобрить</button>`);
+ if(['idea','approved','failed'].includes(i.status))b.push(`<button class="ghost" onclick="planMake(${i.id})">🎬 ${i.status=='failed'?'Ещё раз':'Сделать сейчас'}</button>`);
+ if(['idea','approved','skipped','failed'].includes(i.status))b.push(`<button class="ghost" onclick="planEdit(${i.id})">✎</button>`);
+ if(['idea','approved'].includes(i.status))b.push(`<button class="ghost" onclick="planSet(${i.id},'skipped')">Пропустить</button>`);
+ if(i.status=='skipped')b.push(`<button class="ghost" onclick="planSet(${i.id},'approved')">Вернуть</button>`);
+ if(i.status=='done')b.push(`<button class="ghost" onclick="$('videos').scrollIntoView()">▶ К видео</button>`);
+ if(i.status!='queued')b.push(`<button class="ghost" onclick="planDel(${i.id})">✕</button>`);
+ return `<div class="pl ${i.status}"><div class="row"><b>${i.time||''}</b><span class="pill ${PCLS[i.status]}">${S[i.status]}</span>${i.source=='claude'?'<span class="muted">🧠 идея Claude</span>':''}</div>
+  <div class="t">${esc(i.topic)}</div>${i.note?`<div class="muted">${esc(i.note)}</div>`:''}${i.error?`<pre>${esc(i.error)}</pre>`:''}
+  <div class="row">${b.join('')}</div></div>`}
+const J={method:'POST',headers:{'Content-Type':'application/json'}};
+async function addPlan(){await api('/api/plan',{...J,body:JSON.stringify({channel_id:cur,day:$('plDay').value,time:$('plTime').value,topic:$('plTopic').value})});$('plTopic').value='';loadPlan()}
+async function planSet(id,status){await api('/api/plan/'+id,{...J,method:'PUT',body:JSON.stringify({status})});loadPlan()}
+async function planEdit(id){const i=PLAN.items.find(x=>x.id==id);const t=prompt('Тема видео',i.topic);if(t==null)return;const d=prompt('Дата (ГГГГ-ММ-ДД)',i.day);if(d==null)return;
+ await api('/api/plan/'+id,{...J,method:'PUT',body:JSON.stringify({topic:t,day:d})});loadPlan()}
+async function planDel(id){if(!confirm('Удалить этот пункт плана?'))return;await api('/api/plan/'+id,{method:'DELETE'});loadPlan()}
+async function planMake(id){await api(`/api/plan/${id}/make`,{method:'POST'});loadPlan();loadJobs()}
+async function makeApproved(){const r=await api(`/api/channels/${cur}/plan/make-approved`,{method:'POST'});$('planMsg').textContent=r.queued?`✓ В очередь поставлено видео: ${r.queued}`:'Нет одобренных тем.';loadPlan();loadJobs()}
+async function suggestPlan(){$('planMsg').className='hint';$('planMsg').textContent='🧠 Claude думает над темами… обычно до минуты.';
+ const res=await fetch(`/api/channels/${cur}/plan/suggest`,{...J,body:JSON.stringify({days:7})});const r=await res.json();
+ if(res.ok)$('planMsg').textContent=`✓ Claude предложил тем: ${r.added}. Одобрите те, что нравятся.`;
+ else{$('planMsg').className='hint bad';$('planMsg').textContent='⚠ '+(r.detail||'Не получилось')}loadPlan()}
+setInterval(()=>{if(PLAN&&PLAN.items.some(i=>i.status=='queued'))loadPlan()},3000);
+// ---------------------------------------------------------------- autopilot status + journal
+const LV={info:'var(--dim)',action:'var(--cy)',warn:'#ffb347',error:'var(--bad)'};
+async function loadAP(){const a=await api('/api/autopilot');
+ $('apCard').innerHTML=`<h2>🤖 Автопилот</h2>${a.channels.map(c=>`<div class="row" style="margin:6px 0"><span class="dot" style="background:${c.color}"></span><b>${esc(c.name)}</b>
+  <span class="pill ${c.mode=='off'?'':c.mode=='auto'?'done':'approved'}">${a.modes[c.mode]}</span>${c.youtube?'':'<span class="muted">YouTube не подключён</span>'}</div>
+  ${c.next?`<div class="muted" style="margin:-2px 0 6px 22px">следующее: ${new Date(c.next.ts*1000).toLocaleString('ru-RU',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} — ${esc(c.next.topic.slice(0,70))}</div>`:''}`).join('')}
+  <p class="muted">Включается в «Профиле канала» → «🤖 Автопилот».${a.has_claude?'':' Без Claude API-ключа автопилот не придумывает темы сам — только делает видео по вашему плану.'}</p>
+  <h2 style="margin-top:14px">Журнал</h2>${a.events.map(e=>`<div style="margin:6px 0;font-size:14px;border-left:3px solid ${LV[e.level]||'var(--dim)'};padding-left:8px">
+  <span class="muted">${new Date(e.created*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${e.channel?' · '+esc(e.channel):''}</span><br>${esc(e.text)}</div>`).join('')||'<p class="muted">Пока событий нет.</p>'}`}
+loadAP();setInterval(loadAP,10000);
 async function addJob(){const params={};document.querySelectorAll('[data-p]').forEach(e=>params[e.dataset.p]=e.value);
  await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel_id:cur,generator:$('gen').value,params,prompt:$('prompt').value})});
  $('prompt').value='';loadJobs()}
@@ -191,12 +298,12 @@ async function loadVideos(){if(!cur)return;const V=await api('/api/videos?channe
   <label>Теги</label><input id="g${v.id}" value="${v.tags}">
   <label>Видимость</label><select id="s${v.id}">${['private','unlisted','public'].map(o=>`<option ${o==v.visibility?'selected':''}>${o}</option>`).join('')}</select>
   <label class="row"><input type="checkbox" id="a${v.id}" style="width:auto" ${v.ai_disclosure?'checked':''}> Пометка «создано с помощью ИИ»</label>
-  <div class="row"><button onclick="saveVideo(${v.id},'approved')">Сохранить и одобрить</button>${v.status=='approved'&&!v.youtube_id?`<button onclick="uploadVideo(${v.id})">▲ На YouTube</button>`:''}<button class="ghost" onclick="fetch('/api/videos/${v.id}/open')">Папка</button><span class="pill ${v.status}">${v.status}</span></div>${v.upload_progress>0&&v.upload_progress<1?`<div class="bar"><i style="width:${Math.round(v.upload_progress*100)}%"></i></div><div class="up">загрузка ${Math.round(v.upload_progress*100)}%</div>`:''}${v.youtube_id?`<div class="up">✓ на YouTube: <a href="https://studio.youtube.com/video/${v.youtube_id}/edit" target="_blank">открыть в Studio</a></div>`:''}${v.upload_error?`<pre>${v.upload_error}</pre>`:''}</div>`).join('')||'<p class="muted">Пока нет видео. Создайте первое слева.</p>'}
+  <div class="row"><button onclick="saveVideo(${v.id},'approved')">Сохранить и одобрить</button>${v.status=='approved'&&!v.youtube_id?`<button onclick="uploadVideo(${v.id})">▲ На YouTube</button>`:''}<button class="ghost" onclick="fetch('/api/videos/${v.id}/open')">Папка</button><span class="pill ${v.status}">${v.status}</span></div>${v.upload_progress>0&&v.upload_progress<1?`<div class="bar"><i style="width:${Math.round(v.upload_progress*100)}%"></i></div><div class="up">загрузка ${Math.round(v.upload_progress*100)}%</div>`:''}${v.youtube_id&&v.publish_at&&v.publish_at*1000>Date.now()?`<div class="up">⏰ выйдет ${new Date(v.publish_at*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}${v.youtube_id?`<div class="up">✓ на YouTube:<a href="https://studio.youtube.com/video/${v.youtube_id}/edit" target="_blank">открыть в Studio</a></div>`:''}${v.upload_error?`<pre>${v.upload_error}</pre>`:''}</div>`).join('')||'<p class="muted">Пока нет видео. Создайте первое слева.</p>'}
 async function saveVideo(id,status){await api('/api/videos/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('t'+id).value,description:$('d'+id).value,tags:$('g'+id).value,visibility:$('s'+id).value,ai_disclosure:$('a'+id).checked,status})});loadVideos();loadChannels()}
 async function loadHealth(){const h=await api('/api/health');const bad=h.filter(x=>!x.ok);
  $('health').innerHTML=bad.length?`<span style="color:var(--bad)">⚠ не готово: ${bad.length}</span>`:`<span style="color:var(--ok)">● система готова</span>`;
  $('healthCard').innerHTML=bad.length?`<div class="card warn"><h2 style="color:var(--bad)">Нужно доустановить</h2>${bad.map(x=>`<p><b>${x.name}</b> — ${x.fix}</p>`).join('')}</div>`:''}
-loadHealth();loadChannels().then(()=>{loadVideos();loadYT()});setInterval(()=>{if(document.querySelector('.up'))loadVideos()},2000);loadGen();loadJobs();setInterval(loadJobs,1000);
+loadHealth();loadOpt().then(()=>loadChannels()).then(()=>{loadVideos();loadYT();loadProfile();renderPlanCard();loadGen()});setInterval(()=>{if(document.querySelector('.up'))loadVideos()},2000);loadJobs();setInterval(loadJobs,1000);
 
 const nf=n=>n==null?'—':Number(n).toLocaleString('ru-RU');
 function tab(t){$('paneQ').style.display=t=='q'?'':'none';$('paneA').style.display=t=='a'?'':'none';$('tabQ').className=t=='q'?'':'off';$('tabA').className=t=='a'?'':'off';if(t=='a')loadChat()}
@@ -231,7 +338,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.ctrlKey&&document.a
 async function openPhone(){const p=await api('/api/phone');$('qr').innerHTML=p.qr_svg;$('purl').textContent=p.url;
  $('pinWarn').textContent=p.pin_set?'':'Сначала задай PIN в ⚙ Настройках — без него телефон не пустит.';$('phone').classList.add('on')}
 function nav(p){document.querySelectorAll('#mnav a').forEach(a=>a.classList.toggle('on',a.dataset.n==p));
- if(p=='q'||p=='a'){document.body.dataset.p='side';tab(p)}else document.body.dataset.p=p;window.scrollTo(0,0)}
+ if(p=='q'||p=='a'){document.body.dataset.p='side';tab(p)}else if(p=='plan'){document.body.dataset.p='main';$('planCard').scrollIntoView();scrollBy(0,-60);return}else document.body.dataset.p=p;window.scrollTo(0,0)}
 if(innerWidth<=800)nav('main');
 async function openSettings(){const s=await api('/api/settings');$('model').value=s.model;$('keyState').textContent=s.has_api_key?'✓ ключ сохранён':'ключ не задан';
  $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('pinState').textContent=s.pin_set?'✓ PIN задан':'PIN не задан';$('settings').classList.add('on')}

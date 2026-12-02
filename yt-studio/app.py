@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import db, worker, youtube, assistant, settings, threading, time
+import db, worker, youtube, assistant, settings, profiles, scriptwriter, planner, claude_client, autopilot, threading, time, datetime
 from fastapi.responses import StreamingResponse
 from generators import GENERATORS, public_list
 
@@ -119,7 +119,117 @@ def channels():
     for r in rows:
         r["counts"] = {s: db.q("SELECT COUNT(*) n FROM videos WHERE channel_id=? AND status=?", (r["id"], s), one=True)["n"]
                        for s in ("ready", "approved", "published")}
+        r["profile"] = profiles.get(r)
     return rows
+
+@app.get("/api/profile-options")
+def profile_options():
+    return dict(profiles.options(), has_claude=scriptwriter.has_claude())
+
+class ProfileIn(BaseModel):
+    topic: str | None = None
+    color: str | None = None
+    profile: dict
+
+@app.put("/api/channels/{cid}/profile")
+def save_profile(cid: int, p: ProfileIn):
+    ch = _channel(cid)
+    if p.topic is not None:
+        db.q("UPDATE channels SET topic=? WHERE id=?", (p.topic.strip()[:200], cid))
+    if p.color and re.fullmatch(r"#[0-9a-fA-F]{6}", p.color):
+        db.q("UPDATE channels SET color=? WHERE id=?", (p.color, cid))
+    return profiles.save(ch["id"], p.profile)
+
+# ---------------------------------------------------------------- content plan
+class PlanIn(BaseModel):
+    channel_id: int | None = None
+    day: str | None = None
+    time: str | None = None
+    topic: str | None = None
+    note: str | None = None
+    status: str | None = None
+
+def _plan_item(pid):
+    it = db.q("SELECT * FROM plan WHERE id=?", (pid,), one=True)
+    if not it:
+        raise HTTPException(404, "Нет такого пункта плана")
+    return it
+
+def _check_day(day):
+    try:
+        datetime.date.fromisoformat(day or "")
+    except ValueError:
+        raise HTTPException(400, "Укажите дату.")
+
+@app.get("/api/plan")
+def plan_list(channel_id: int):
+    return dict(items=planner.items(channel_id), statuses=planner.STATUSES, today=datetime.date.today().isoformat())
+
+@app.post("/api/plan")
+def plan_add(p: PlanIn):
+    ch = _channel(p.channel_id or 0)
+    _check_day(p.day)
+    if not (p.topic or "").strip():
+        raise HTTPException(400, "Напишите тему видео.")
+    tm = p.time or profiles.get(ch)["post_time"]
+    return {"id": planner.add(ch["id"], p.day, tm, p.topic, p.note or "")}
+
+@app.put("/api/plan/{pid}")
+def plan_edit(pid: int, p: PlanIn):
+    it = _plan_item(pid)
+    if p.day is not None:
+        _check_day(p.day)
+    if p.status is not None and p.status not in ("idea", "approved", "skipped"):
+        raise HTTPException(400, "Нельзя поставить такой статус вручную.")
+    if it["status"] in ("queued", "done") and (p.topic is not None or p.status is not None):
+        raise HTTPException(400, "Видео по этой теме уже делается или готово.")
+    db.q("UPDATE plan SET day=?, time=?, topic=?, note=?, status=? WHERE id=?",
+         (p.day or it["day"], p.time if p.time is not None else it["time"], (p.topic or it["topic"]).strip(),
+          p.note if p.note is not None else it["note"], p.status or it["status"], pid))
+    return {"ok": True}
+
+@app.delete("/api/plan/{pid}")
+def plan_delete(pid: int):
+    it = _plan_item(pid)
+    if it["status"] == "queued":
+        raise HTTPException(400, "Видео сейчас делается — сначала отмените его в очереди.")
+    db.q("DELETE FROM plan WHERE id=?", (pid,)); return {"ok": True}
+
+@app.post("/api/plan/{pid}/make")
+def plan_make(pid: int):
+    it = planner.sync_status(_plan_item(pid))
+    if it["status"] in ("queued", "done"):
+        raise HTTPException(400, "Видео по этой теме уже делается или готово.")
+    return {"job_id": planner.make_video(it)}
+
+@app.post("/api/channels/{cid}/plan/make-approved")
+def plan_make_approved(cid: int):
+    ids = [planner.make_video(it) for it in planner.items(cid, days_back=30) if it["status"] == "approved"]
+    return {"queued": len(ids)}
+
+@app.get("/api/autopilot")
+def autopilot_state():
+    chans = []
+    for ch in db.q("SELECT * FROM channels ORDER BY id"):
+        p = profiles.get(ch)
+        nxt = None
+        for it in planner.items(ch["id"], days_back=0, days_ahead=30):
+            if it["status"] in ("idea", "approved", "queued", "done"):
+                ts = autopilot.publish_ts(it, p)
+                if ts > time.time() and (nxt is None or ts < nxt["ts"]):
+                    nxt = dict(ts=ts, topic=it["topic"], status=it["status"])
+        chans.append(dict(id=ch["id"], name=ch["name"], color=ch["color"], mode=p["autopilot"], youtube=bool(ch["yt_channel_id"]), next=nxt))
+    return dict(channels=chans, events=autopilot.events(40), modes=profiles.AUTOPILOT, has_claude=claude_client.available())
+
+class SuggestIn(BaseModel):
+    days: int = 7
+
+@app.post("/api/channels/{cid}/plan/suggest")
+def plan_suggest(cid: int, s: SuggestIn):
+    try:
+        return {"added": len(planner.suggest(_channel(cid), max(1, min(14, s.days))))}
+    except claude_client.ClaudeError as e:
+        raise HTTPException(400, str(e))
 
 @app.post("/api/channels")
 def add_channel(c: ChannelIn):
@@ -141,6 +251,8 @@ def add_job(j: JobIn):
         raise HTTPException(400, "Нет такого генератора")
     if not db.q("SELECT id FROM channels WHERE id=?", (j.channel_id,), one=True):
         raise HTTPException(400, "Нет такого канала")
+    if (GENERATORS[j.generator].get("prompt") or {}).get("required") and not j.prompt.strip():
+        raise HTTPException(400, "Напишите тему видео.")
     jid = db.q("INSERT INTO jobs (channel_id, generator, params, prompt, created) VALUES (?,?,?,?,?)",
                (j.channel_id, j.generator, json.dumps(j.params), j.prompt, db.now()))
     return {"id": jid}
@@ -294,5 +406,13 @@ def _auto_stats():
         time.sleep(1800)
 threading.Thread(target=_auto_stats, daemon=True).start()
 
-app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+class NoCacheStatic(StaticFiles):
+    """Browser must revalidate the UI on every load, so updates appear at once (also on the iPhone home-screen app)."""
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "no-cache"
+        return r
+
+app.mount("/", NoCacheStatic(directory=WEB, html=True), name="web")
 worker.start()
+autopilot.start()

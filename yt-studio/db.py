@@ -57,6 +57,19 @@ MIGRATIONS = [
         subscribers INTEGER, views INTEGER, videos INTEGER, analytics TEXT)""",
     """CREATE TABLE IF NOT EXISTS chat (
         id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, content TEXT, created REAL)""",
+    "ALTER TABLE channels ADD COLUMN profile TEXT DEFAULT '{}'",
+    """CREATE TABLE IF NOT EXISTS plan (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER NOT NULL,
+        day TEXT NOT NULL,                 -- YYYY-MM-DD
+        time TEXT DEFAULT '',              -- HH:MM, laptop local time
+        topic TEXT NOT NULL, note TEXT DEFAULT '',
+        status TEXT DEFAULT 'idea',        -- idea | approved | queued | done | failed | skipped
+        source TEXT DEFAULT 'owner',       -- owner | claude
+        job_id INTEGER, video_id INTEGER, created REAL)""",
+    "ALTER TABLE videos ADD COLUMN publish_at REAL",
+    """CREATE TABLE IF NOT EXISTS events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, created REAL, channel_id INTEGER, level TEXT, text TEXT)""",
+    "CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)",
 ]
 
 def conn():
