@@ -74,7 +74,9 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
   padding:6px 6px max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(255,0,51,.25)}
  #mnav a{flex:1;min-width:0;text-align:center;color:var(--dim);text-decoration:none;font:700 9px Orbitron,sans-serif;letter-spacing:0;padding:6px 0;overflow:hidden;text-overflow:ellipsis}
  #mnav a b{display:block;font-size:20px;font-family:system-ui}#mnav a.on{color:var(--cy);text-shadow:0 0 8px var(--cy)}
- input,select,textarea{font-size:16px}}
+ input,select,textarea{font-size:16px;min-width:0}
+ header{gap:8px}header button.ghost{padding:8px 10px}.logo{gap:6px;min-width:0}.play{width:34px;height:24px}.play:after{left:13px;top:6px;border-left-width:10px;border-top-width:6px;border-bottom-width:6px}
+ .two>div{min-width:0}}
 
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;font-size:12px;padding:8px}
 .tabs button.off{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--dim)}
@@ -150,14 +152,19 @@ input[type=color]{height:40px;padding:3px}
 <a data-n="q" onclick="nav('q')"><b>⏳</b>Очередь</a><a data-n="a" onclick="nav('a')"><b>🧠</b>Ассистент</a></nav>
 <div class="modal" id="phone"><div class="card" style="text-align:center">
   <h2>YT Studio на iPhone</h2>
-  <p class="muted">iPhone и ноутбук должны быть в одной Wi-Fi сети, программа на ноутбуке запущена.</p>
-  <div id="qr" style="background:#fff;display:inline-block;padding:10px;margin:8px 0"></div>
-  <p><b id="purl" style="font-size:20px;color:var(--cy)"></b></p>
+  <p id="pinWarn" style="color:var(--bad)"></p>
+  <div class="tabs"><button id="phHome" onclick="phTab('home')">🏠 Дома (Wi-Fi)</button><button id="phAway" class="off" onclick="phTab('away')">🌍 Вне дома</button></div>
+  <div id="phHomePane">
+   <p class="muted">iPhone и ноутбук в одной Wi-Fi сети, программа на ноутбуке запущена.</p>
+   <div id="qr" style="background:#fff;display:inline-block;padding:10px;margin:8px 0"></div>
+   <p><b id="purl" style="font-size:20px;color:var(--cy)"></b></p></div>
+  <div id="phAwayPane" style="display:none"></div>
   <ol class="muted" style="text-align:left">
    <li>Наведи камеру iPhone на QR-код (или открой адрес в Safari).</li><li>Введи PIN.</li>
    <li>Внизу Safari «Поделиться» ⬆ → <b>«На экран “Домой”»</b> → Добавить. Готово — иконка как у приложения.</li></ol>
-  <p id="pinWarn" style="color:var(--bad)"></p>
   <button class="ghost" onclick="$('phone').classList.remove('on')">Закрыть</button></div></div>
+<div id="offline" style="display:none;position:fixed;left:0;right:0;top:0;z-index:30;background:var(--bad);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));font-weight:700;text-align:center">
+ ⚠ Ноутбук недоступен: он выключен, спит, или нет связи. Видео продолжат делаться, когда он снова будет онлайн.</div>
 <div class="modal" id="settings"><div class="card">
   <h2>Настройки</h2>
   <p class="muted">Всё хранится только на этом ноутбуке (папка yt-studio/data).</p>
@@ -169,13 +176,19 @@ input[type=color]{height:40px;padding:3px}
   <label>YouTube: файл client_secret.json (Google Cloud → OAuth client → Desktop app)</label>
   <input type="file" id="secretFile" accept=".json"><div class="muted" id="secretState"></div>
   <p class="muted">Пошагово: файл <b>yt-studio/ПОДКЛЮЧЕНИЕ_YOUTUBE.txt</b>.</p>
+  <label>Ноутбук (для работы вне дома и автопилота)</label>
+  <label class="row" style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg)"><input type="checkbox" id="dvAuto" style="width:auto" onchange="setDevice('autostart',this.checked)"> Запускать YT Studio при включении ноутбука</label>
+  <label class="row" style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg)"><input type="checkbox" id="dvLid" style="width:auto" onchange="setDevice('lid_awake',this.checked)"> Не засыпать при закрытой крышке, когда ноутбук на зарядке</label>
+  <div class="muted" id="dvState">От батареи всё как раньше. Меняется только на самом ноутбуке.</div>
   <div class="row"><button onclick="saveSettings()">Сохранить</button><button class="ghost" onclick="$('settings').classList.remove('on')">Закрыть</button></div>
 </div></div>
 <script>
 let CH=[],GEN=[],cur=null;
 const $=id=>document.getElementById(id);
 const fmt=s=>s==null?'—':(s<60?Math.round(s)+' с':Math.floor(s/60)+' мин '+Math.round(s%60)+' с');
-async function api(u,o){const r=await fetch(u,o);if(!r.ok){alert((await r.json()).detail||'Ошибка');throw 0}return r.json()}
+async function api(u,o){let r;try{r=await fetch(u,o)}catch(e){$('offline').style.display='block';throw e}$('offline').style.display='none';
+ if(r.status==401&&!u.includes('/login')){location.reload();throw 0}
+ if(!r.ok){alert((await r.json()).detail||'Ошибка');throw 0}return r.json()}
 async function loadChannels(){CH=await api('/api/channels');if(!cur&&CH.length)cur=CH[0].id;
  $('channels').innerHTML=CH.map(c=>`<div class="ch ${c.id==cur?'active':''}" onclick="pick(${c.id})"><span class="dot" style="background:${c.color}"></span><div>${c.name}<small>${c.topic||''} · готово ${c.counts.ready}</small></div></div>`).join('');
  const c=CH.find(x=>x.id==cur);$('chTitle').textContent=c?c.name:'—'}
@@ -363,12 +376,28 @@ async function send(){const t=$('chatIn').value.trim();if(!t)return;$('chatIn').
 async function clearChat(){await api('/api/assistant/clear',{method:'POST'});loadChat()}
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.ctrlKey&&document.activeElement.id=='chatIn')send()});
 async function openPhone(){const p=await api('/api/phone');$('qr').innerHTML=p.qr_svg;$('purl').textContent=p.url;
- $('pinWarn').textContent=p.pin_set?'':'Сначала задай PIN в ⚙ Настройках — без него телефон не пустит.';$('phone').classList.add('on')}
+ $('pinWarn').textContent=p.pin_set?'':'Сначала задай PIN в ⚙ Настройках — без него телефон не пустит.';
+ const t=p.tailscale;
+ $('phAwayPane').innerHTML=t.url?`<p class="muted">Работает везде, где у iPhone есть интернет (Wi-Fi или мобильная связь), если на iPhone включён Tailscale.</p>
+   <div style="background:#fff;display:inline-block;padding:10px;margin:8px 0">${t.qr_svg}</div><p><b style="font-size:18px;color:var(--cy);word-break:break-all">${esc(t.url)}</b></p>
+   ${t.ip_url&&t.ip_url!=t.url?`<p class="muted">Если адрес не открывается: <b>${esc(t.ip_url)}</b></p>`:''}`:
+  `<p class="muted" style="text-align:left">Чтобы открывать программу через мобильный интернет, нужна бесплатная личная защищённая сеть <b>Tailscale</b>
+   (программа не выставляется в интернет — её видят только ваши устройства):</p>
+   <ol class="muted" style="text-align:left"><li>На ноутбуке: скачайте Tailscale с <b>tailscale.com/download</b>, установите и войдите (Google/Apple/Microsoft).</li>
+   <li>На iPhone: App Store → <b>Tailscale</b> → войдите в тот же аккаунт → включите.</li>
+   <li>Снова откройте это окно 📱 — здесь появится QR-код для работы вне дома.</li></ol>
+   <p class="hint">${t.installed?'Tailscale установлен, но ноутбук ещё не в сети Tailscale — откройте Tailscale на ноутбуке и войдите.':'Tailscale на ноутбуке пока не найден.'}</p>`;
+ phTab('home');$('phone').classList.add('on')}
+function phTab(t){$('phHomePane').style.display=t=='home'?'':'none';$('phAwayPane').style.display=t=='away'?'':'none';$('phHome').className=t=='home'?'':'off';$('phAway').className=t=='away'?'':'off'}
 function nav(p){document.querySelectorAll('#mnav a').forEach(a=>a.classList.toggle('on',a.dataset.n==p));
  if(p=='q'||p=='a'){document.body.dataset.p='side';tab(p)}else if(p=='plan'){document.body.dataset.p='main';$('planCard').scrollIntoView();scrollBy(0,-60);return}else document.body.dataset.p=p;window.scrollTo(0,0)}
 if(innerWidth<=800)nav('main');
 async function openSettings(){const s=await api('/api/settings');$('model').value=s.model;$('keyState').textContent=s.has_api_key?'✓ ключ сохранён':'ключ не задан';
- $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('pinState').textContent=s.pin_set?'✓ PIN задан':'PIN не задан';$('settings').classList.add('on')}
+ $('secretState').textContent=s.has_client_secret?'✓ client_secret.json загружен':'файл не загружен';$('pinState').textContent=s.pin_set?'✓ PIN задан':'PIN не задан';$('settings').classList.add('on');
+ const d=await api('/api/device');$('dvAuto').checked=d.autostart;$('dvLid').checked=d.lid_awake}
+async function setDevice(k,v){try{const d=await api('/api/device',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({[k]:v})});
+ $('dvAuto').checked=d.autostart;$('dvLid').checked=d.lid_awake;$('dvState').textContent='✓ Сохранено. От батареи всё как раньше.'}
+ catch(e){const d=await api('/api/device');$('dvAuto').checked=d.autostart;$('dvLid').checked=d.lid_awake}}
 async function saveSettings(){const body={model:$('model').value};if($('apiKey').value)body.anthropic_api_key=$('apiKey').value;if($('pin').value)body.pin=$('pin').value;
  await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const f=$('secretFile').files[0];if(f){await api('/api/youtube/client_secret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:await f.text()})})}

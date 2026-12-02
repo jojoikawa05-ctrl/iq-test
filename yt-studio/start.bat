@@ -6,5 +6,5 @@ where python >nul 2>nul || (echo [!] Python не найден. Установи 
 python -c "import fastapi, uvicorn, skia, kokoro_onnx, scipy, soundfile, anthropic, googleapiclient, google_auth_oauthlib, qrcode, tzdata" 2>nul || (echo Ставлю библиотеки, это один раз... & python -m pip install -r requirements.txt)
 if not exist "..\shorts\tts\voices.npz" (echo Скачиваю голос для озвучки ~330 МБ, один раз... & python ..\shorts\setup_tts.py)
 where ffmpeg >nul 2>nul || echo [!] FFmpeg не найден: в PowerShell выполни  winget install Gyan.FFmpeg  и перезапусти.
-python run.py
+python run.py %*
 pause

@@ -63,12 +63,43 @@ def _lan_ip():
     except Exception:
         return "127.0.0.1"
 
+def _qr(url):
+    import qrcode, qrcode.image.svg, io
+    buf = io.BytesIO(); qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
+    return buf.getvalue().decode()
+
 @app.get("/api/phone")
 def phone():
-    import qrcode, qrcode.image.svg, io
+    import device
     url = f"http://{_lan_ip()}:8000"
-    buf = io.BytesIO(); qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
-    return dict(url=url, qr_svg=buf.getvalue().decode(), pin_set=bool(settings.load().get("pin_hash")))
+    ts = device.tailscale()
+    ts_url = f"http://{ts['name'] or ts['ip']}:8000" if ts["ip"] else None
+    return dict(url=url, qr_svg=_qr(url), pin_set=bool(settings.load().get("pin_hash")),
+                tailscale=dict(installed=ts["installed"], url=ts_url, ip_url=f"http://{ts['ip']}:8000" if ts["ip"] else None,
+                               qr_svg=_qr(ts_url) if ts_url else None))
+
+@app.get("/api/device")
+def device_state():
+    import device
+    return device.state()
+
+class DeviceIn(BaseModel):
+    autostart: bool | None = None
+    lid_awake: bool | None = None
+
+@app.put("/api/device")
+def device_set(d: DeviceIn, request: Request):
+    import device
+    if not _is_local(request):
+        raise HTTPException(403, "Эти настройки меняются только на самом ноутбуке.")
+    try:
+        if d.autostart is not None:
+            device.set_autostart(d.autostart)
+        if d.lid_awake is not None:
+            device.set_lid_awake(d.lid_awake)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    return device.state()
 WEB = os.path.join(db.ROOT, "web")
 
 DEFAULT_CHANNELS = [("iquarium", "IQuarium", "IQ-тесты и головоломки", "#2fb6e8"),
