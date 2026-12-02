@@ -89,9 +89,17 @@ def _brief(channel, profile, topic, date):
              f"Format: {fmt}",
              f"Planned publish date: {date or 'not set'}",
              f"Call to action for the last scene: {profile['cta'] or 'Follow for more!'}",
+             "Lessons from this channel's analytics (follow them):\n" + ("\n".join("- " + l for l in _learnings(channel)) or "- none yet"),
              "",
              f"Video topic / request from the owner:\n{topic}"]
     return "\n".join(lines)
+
+def _learnings(channel):
+    try:
+        import analyst
+        return analyst.learnings(channel["id"])
+    except Exception:
+        return []
 
 def _claude(channel, profile, topic, date):
     return claude_client.json_call(SYSTEM, _brief(channel, profile, topic, date), SCHEMA)

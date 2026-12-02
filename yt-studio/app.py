@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import db, worker, youtube, assistant, settings, profiles, scriptwriter, planner, claude_client, autopilot, threading, time, datetime
+import db, worker, youtube, assistant, settings, profiles, scriptwriter, planner, claude_client, autopilot, analyst, threading, time, datetime
 from fastapi.responses import StreamingResponse
 from generators import GENERATORS, public_list
 
@@ -220,6 +220,49 @@ def autopilot_state():
                     nxt = dict(ts=ts, topic=it["topic"], status=it["status"])
         chans.append(dict(id=ch["id"], name=ch["name"], color=ch["color"], mode=p["autopilot"], youtube=bool(ch["yt_channel_id"]), next=nxt))
     return dict(channels=chans, events=autopilot.events(40), modes=profiles.AUTOPILOT, has_claude=claude_client.available())
+
+# ---------------------------------------------------------------- weekly report + growth tasks
+@app.get("/api/channels/{cid}/report")
+def report_get(cid: int):
+    ch = _channel(cid)
+    return dict(report=analyst.latest(cid), tasks=analyst.tasks(cid), videos=youtube.video_stats(cid),
+                youtube=bool(ch["yt_channel_id"]), has_claude=claude_client.available())
+
+@app.post("/api/channels/{cid}/report")
+def report_run(cid: int):
+    ch = _channel(cid)
+    if ch["yt_channel_id"]:
+        try:
+            youtube.refresh_stats(ch)
+        except Exception as e:
+            autopilot.log(cid, f"Не удалось обновить статистику YouTube: {e}", "warn")
+    try:
+        analyst.run(ch)
+    except claude_client.ClaudeError as e:
+        raise HTTPException(400, str(e))
+    return report_get(cid)
+
+class TaskIn(BaseModel):
+    status: str
+
+@app.put("/api/tasks/{tid}")
+def task_set(tid: int, t: TaskIn):
+    if t.status not in ("open", "done", "dismissed"):
+        raise HTTPException(400, "Неверный статус")
+    db.q("UPDATE tasks SET status=? WHERE id=?", (t.status, tid)); return {"ok": True}
+
+@app.post("/api/tasks/{tid}/to-plan")
+def task_to_plan(tid: int):
+    t = db.q("SELECT * FROM tasks WHERE id=?", (tid,), one=True)
+    if not t or not (t["topic"] or "").strip():
+        raise HTTPException(400, "У этой задачи нет темы для видео.")
+    ch = _channel(t["channel_id"]); p = profiles.get(ch)
+    day = datetime.date.today() + datetime.timedelta(days=1)
+    while len([r for r in db.q("SELECT id FROM plan WHERE channel_id=? AND day=? AND status!='skipped'", (ch["id"], day.isoformat()))]) >= p["per_day"]:
+        day += datetime.timedelta(days=1)
+    pid = planner.add(ch["id"], day.isoformat(), p["post_time"], t["topic"], t["title"], status="approved", source="claude")
+    db.q("UPDATE tasks SET status='done' WHERE id=?", (tid,))
+    return {"plan_id": pid, "day": day.isoformat()}
 
 class SuggestIn(BaseModel):
     days: int = 7

@@ -96,6 +96,7 @@ pre{font-size:12px;color:var(--bad);white-space:pre-wrap;max-height:160px;overfl
 a{color:var(--cy)}
 .up{font-size:13px;color:var(--cy)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#repCard ul{list-style:none;padding-left:0;margin:4px 0 10px}#repCard li{margin:4px 0}
 details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
 details>summary h2{display:inline;margin:0}details>summary:after{content:" ▾";color:var(--cy)}details[open]>summary:after{content:" ▴"}
 input[type=color]{height:40px;padding:3px}
@@ -117,6 +118,7 @@ input[type=color]{height:40px;padding:3px}
   <div id="healthCard"></div>
   <h2 id="chTitle">—</h2>
   <div class="card" id="ytCard"></div>
+  <div class="card" id="repCard"></div>
   <div class="card" id="profCard"></div>
   <div class="card" id="planCard"></div>
   <div class="card">
@@ -177,7 +179,7 @@ async function api(u,o){const r=await fetch(u,o);if(!r.ok){alert((await r.json()
 async function loadChannels(){CH=await api('/api/channels');if(!cur&&CH.length)cur=CH[0].id;
  $('channels').innerHTML=CH.map(c=>`<div class="ch ${c.id==cur?'active':''}" onclick="pick(${c.id})"><span class="dot" style="background:${c.color}"></span><div>${c.name}<small>${c.topic||''} · готово ${c.counts.ready}</small></div></div>`).join('');
  const c=CH.find(x=>x.id==cur);$('chTitle').textContent=c?c.name:'—'}
-function pick(id){cur=id;loadChannels().then(()=>{loadYT();loadProfile();renderPlanCard()});loadVideos();if(innerWidth<=800)nav('main')}
+function pick(id){cur=id;loadChannels().then(()=>{loadYT();loadProfile();renderPlanCard();loadReport()});loadVideos();if(innerWidth<=800)nav('main')}
 let OPT=null,profOpen=false;
 const attr=s=>esc(String(s??'')).replace(/"/g,'&quot;');
 async function loadOpt(){OPT=await api('/api/profile-options')}
@@ -277,6 +279,31 @@ async function loadAP(){const a=await api('/api/autopilot');
   <h2 style="margin-top:14px">Журнал</h2>${a.events.map(e=>`<div style="margin:6px 0;font-size:14px;border-left:3px solid ${LV[e.level]||'var(--dim)'};padding-left:8px">
   <span class="muted">${new Date(e.created*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${e.channel?' · '+esc(e.channel):''}</span><br>${esc(e.text)}</div>`).join('')||'<p class="muted">Пока событий нет.</p>'}`}
 loadAP();setInterval(loadAP,10000);
+// ---------------------------------------------------------------- weekly report + growth tasks
+let repOpen=true;
+async function loadReport(){if(!cur)return;const want=cur;const r=await api(`/api/channels/${cur}/report`);if(want!=cur)return;
+ const rep=r.report,d=rep?rep.data:null;
+ const li=(a,ic)=>(a||[]).map(x=>`<li>${ic} ${esc(x)}</li>`).join('');
+ const vt=r.videos.length?`<div class="muted" style="margin-top:10px">Ваши видео на YouTube</div><div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse">
+  <tr class="muted"><td>Видео</td><td>Просм.</td><td>Досмотр</td><td>👍</td><td>💬</td><td>+подп.</td></tr>
+  ${r.videos.slice(0,12).map(v=>`<tr style="border-top:1px solid var(--line)"><td>${esc(v.title.slice(0,48))}</td><td>${v.views==null?'—':nf(v.views)}</td>
+   <td>${v.avg_view_pct==null?'—':Math.round(v.avg_view_pct)+'%'}</td><td>${v.likes??'—'}</td><td>${v.comments??'—'}</td><td>${v.subs??'—'}</td></tr>`).join('')}</table></div>`:'';
+ const tasks=r.tasks.map(t=>`<div class="pl approved"><b style="font-family:inherit;font-size:15px">${esc(t.title)}</b><div class="muted">${esc(t.detail)}</div>
+  ${t.topic?`<div class="t">🎬 ${esc(t.topic)}</div>`:''}<div class="row">${t.kind=='topic'&&t.topic?`<button onclick="taskPlan(${t.id})">📅 В план</button>`:''}
+  <button class="ghost" onclick="taskSet(${t.id},'done')">✓ Сделано</button><button class="ghost" onclick="taskSet(${t.id},'dismissed')">✕</button></div></div>`).join('');
+ $('repCard').innerHTML=`<details ${repOpen?'open':''} ontoggle="repOpen=this.open"><summary><h2>📈 Отчёт и задачи</h2>
+  <div class="muted">${rep?'отчёт от '+new Date(rep.created*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · задач: '+r.tasks.length:'отчётов ещё не было'}</div></summary>
+  ${d?`<p>${esc(d.summary)}</p>${d.wins.length?`<div class="muted">Что работает</div><ul>${li(d.wins,'✅')}</ul>`:''}${d.problems.length?`<div class="muted">Что мешает</div><ul>${li(d.problems,'⚠')}</ul>`:''}`:''}
+  ${tasks?`<div class="muted" style="margin:8px 0">Задачи на неделю</div>${tasks}`:''}${vt}
+  <p class="hint ${r.youtube&&r.has_claude?'':'bad'}">${!r.has_claude?'⚠ Для отчёта нужен Claude API-ключ (⚙).':!r.youtube?'⚠ Канал не подключён к YouTube — без статистики отчёт будет только общими советами.':
+   'Claude делает отчёт сам раз в неделю (если включён автопилот). Выводы отчёта учитываются в новых темах и сценариях.'}</p>
+  <div class="row"><button class="ghost" onclick="runReport()">🧠 Сделать отчёт сейчас</button><span id="repMsg" class="hint"></span></div></details>`}
+async function runReport(){$('repMsg').className='hint';$('repMsg').textContent='Claude анализирует канал… до пары минут.';
+ const res=await fetch(`/api/channels/${cur}/report`,{method:'POST'});const r=await res.json();
+ if(!res.ok){$('repMsg').className='hint bad';$('repMsg').textContent='⚠ '+(r.detail||'Не получилось');return}loadReport()}
+async function taskSet(id,status){await api('/api/tasks/'+id,{...J,method:'PUT',body:JSON.stringify({status})});loadReport()}
+async function taskPlan(id){const r=await api(`/api/tasks/${id}/to-plan`,{method:'POST'});loadReport();loadPlan();
+ alert('Тема добавлена в план на '+new Date(r.day+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))}
 async function addJob(){const params={};document.querySelectorAll('[data-p]').forEach(e=>params[e.dataset.p]=e.value);
  await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel_id:cur,generator:$('gen').value,params,prompt:$('prompt').value})});
  $('prompt').value='';loadJobs()}
@@ -303,7 +330,7 @@ async function saveVideo(id,status){await api('/api/videos/'+id,{method:'PUT',he
 async function loadHealth(){const h=await api('/api/health');const bad=h.filter(x=>!x.ok);
  $('health').innerHTML=bad.length?`<span style="color:var(--bad)">⚠ не готово: ${bad.length}</span>`:`<span style="color:var(--ok)">● система готова</span>`;
  $('healthCard').innerHTML=bad.length?`<div class="card warn"><h2 style="color:var(--bad)">Нужно доустановить</h2>${bad.map(x=>`<p><b>${x.name}</b> — ${x.fix}</p>`).join('')}</div>`:''}
-loadHealth();loadOpt().then(()=>loadChannels()).then(()=>{loadVideos();loadYT();loadProfile();renderPlanCard();loadGen()});setInterval(()=>{if(document.querySelector('.up'))loadVideos()},2000);loadJobs();setInterval(loadJobs,1000);
+loadHealth();loadOpt().then(()=>loadChannels()).then(()=>{loadVideos();loadYT();loadProfile();renderPlanCard();loadReport();loadGen()});setInterval(()=>{if(document.querySelector('.up'))loadVideos()},2000);loadJobs();setInterval(loadJobs,1000);
 
 const nf=n=>n==null?'—':Number(n).toLocaleString('ru-RU');
 function tab(t){$('paneQ').style.display=t=='q'?'':'none';$('paneA').style.display=t=='a'?'':'none';$('tabQ').className=t=='q'?'':'off';$('tabA').className=t=='a'?'':'off';if(t=='a')loadChat()}

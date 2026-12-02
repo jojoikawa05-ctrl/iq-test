@@ -6,7 +6,7 @@ Mode "approve": Claude's ideas and finished videos wait for the owner's OK. Mode
 Everything it does is written to the events journal the owner sees in the app (also on the phone)."""
 import datetime, json, os, threading, time, traceback
 from zoneinfo import ZoneInfo
-import db, profiles, planner, claude_client, youtube, worker
+import db, profiles, planner, claude_client, youtube, worker, analyst
 
 LEAD_HOURS = 12            # start making a video this long before its publish time
 PLAN_AHEAD_DAYS = 3        # keep this many future days planned
@@ -141,6 +141,23 @@ def publish(ch, prof, mode, items, now):
         uploads_last_day(now, add=True)
         youtube.upload(v, ch, path, publish_at=at, on_done=done)
 
+def weekly_report(ch, now):
+    """Once a week (after 09:00) for channels connected to YouTube: Claude's report + tasks; its lessons feed planning."""
+    if not ch["yt_channel_id"] or not claude_client.available() or not analyst.due(ch, now):
+        return
+    if now - float(kv_get(f"report_try:{ch['id']}") or 0) < PLAN_RETRY:
+        return
+    kv_set(f"report_try:{ch['id']}", now)
+    try:
+        youtube.refresh_stats(ch)
+    except Exception as e:
+        log(ch["id"], f"Не удалось обновить статистику YouTube: {e}", "warn")
+    try:
+        analyst.run(ch)
+        log(ch["id"], f"Готов еженедельный отчёт Claude и задачи: {len(analyst.tasks(ch['id']))}. Смотрите «📈 Отчёт».", "action")
+    except claude_client.ClaudeError as e:
+        log(ch["id"], f"Claude не смог сделать отчёт: {e}", "error")
+
 def tick(now=None):
     now = now or time.time()
     active = False
@@ -151,6 +168,7 @@ def tick(now=None):
             continue
         active = True
         try:
+            weekly_report(ch, now)
             fill_plan(ch, prof, mode, now)
             items = planner.items(ch["id"], days_back=2, days_ahead=PLAN_AHEAD_DAYS + 1)
             produce(ch, prof, mode, items, now)

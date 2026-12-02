@@ -1,13 +1,14 @@
 """In-app Claude assistant: sees your channels, analytics snapshots and video library, gives advice."""
 import json, time
 import anthropic
-import db, settings, youtube
+import db, settings, youtube, analyst, planner
 
 SYSTEM = """You are the YouTube growth strategist inside "YT Studio", a local app the user runs to manage several of their own YouTube channels.
 Reply in Russian, in plain language, concise and concrete. The user is a beginner creator who wants the channels to grow and earn.
 
 What you can see: a CONTEXT block with each channel (topic, connected or not), the latest analytics snapshot (28-day daily stats,
-top videos, recent uploads with views/likes/comments), changes since the previous snapshot, and the local video library (ready/approved/published).
+top videos, recent uploads with views/likes/comments), changes since the previous snapshot, the local video library (ready/approved/published),
+lifetime numbers of every video the studio uploaded, the latest weekly report with its open tasks, and the content plan.
 
 How to help:
 - Diagnose with numbers: name the metric, its value and what it means (e.g. average view % for Shorts, views per upload, subs per 1000 views).
@@ -35,6 +36,13 @@ def context():
                 c["since_prev_snapshot"] = dict(subs=s["subscribers"] - s["prev"]["subscribers"], views=s["views"] - s["prev"]["views"])
         vids = db.q("SELECT title, status, created FROM videos WHERE channel_id=? ORDER BY id DESC LIMIT 15", (ch["id"],))
         c["library"] = [dict(title=v["title"], status=v["status"]) for v in vids]
+        c["uploaded_video_stats"] = [dict(title=v["title"], views=v["views"], avg_view_pct=v["avg_view_pct"], likes=v["likes"],
+                                          comments=v["comments"], subs=v["subs"]) for v in youtube.video_stats(ch["id"])[:20]]
+        rep = analyst.latest(ch["id"])
+        if rep:
+            c["latest_report"] = dict(date=time.strftime("%Y-%m-%d", time.localtime(rep["created"])), summary=rep["data"].get("summary"),
+                                      learnings=rep["data"].get("learnings"), open_tasks=[t["title"] for t in analyst.tasks(ch["id"])])
+        c["content_plan"] = [dict(day=i["day"], topic=i["topic"][:120], status=i["status"]) for i in planner.items(ch["id"], days_back=3, days_ahead=14)]
         out.append(c)
     return json.dumps(dict(today=time.strftime("%Y-%m-%d"), channels=out), ensure_ascii=False)
 

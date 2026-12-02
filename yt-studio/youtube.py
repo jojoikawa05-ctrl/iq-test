@@ -92,7 +92,34 @@ def refresh_stats(channel, days=28):
     )
     db.q("INSERT INTO snapshots (channel_id, taken, subscribers, views, videos, analytics) VALUES (?,?,?,?,?,?)",
          (channel["id"], db.now(), int(st.get("subscriberCount", 0)), int(st.get("viewCount", 0)), int(st.get("videoCount", 0)), json.dumps(data, ensure_ascii=False)))
+    try:
+        refresh_video_stats(channel, ya)
+    except Exception as e:          # per-video numbers are a bonus; never break the channel snapshot
+        print("video stats:", e)
     return latest(channel["id"])
+
+def refresh_video_stats(channel, ya):
+    """Lifetime numbers for every video this app uploaded to the channel (one Analytics query per 50 videos)."""
+    vids = db.q("SELECT id, youtube_id FROM videos WHERE channel_id=? AND youtube_id IS NOT NULL", (channel["id"],))
+    by_yt = {v["youtube_id"]: v["id"] for v in vids}
+    ids = list(by_yt)
+    for i in range(0, len(ids), 50):
+        chunk = ids[i:i + 50]
+        r = ya.reports().query(ids="channel==MINE", startDate="2015-01-01", endDate=datetime.date.today().isoformat(),
+                               metrics="views,estimatedMinutesWatched,averageViewPercentage,averageViewDuration,likes,comments,subscribersGained",
+                               dimensions="video", filters="video==" + ",".join(chunk), maxResults=50).execute()
+        now = db.now()
+        for row in r.get("rows", []):
+            db.q("INSERT INTO video_stats (video_id, taken, views, minutes, avg_view_pct, avg_view_sec, likes, comments, subs) VALUES (?,?,?,?,?,?,?,?,?)",
+                 (by_yt[row[0]], now, *row[1:]))
+
+def video_stats(channel_id):
+    """Latest numbers per uploaded video of a channel, with what we know about each video."""
+    rows = db.q("""SELECT v.id, v.title, v.folder, v.created, v.publish_at, v.youtube_id, s.views, s.avg_view_pct, s.avg_view_sec,
+                          s.likes, s.comments, s.subs, s.taken
+                   FROM videos v LEFT JOIN video_stats s ON s.id = (SELECT MAX(id) FROM video_stats WHERE video_id=v.id)
+                   WHERE v.channel_id=? AND v.youtube_id IS NOT NULL ORDER BY v.id DESC LIMIT 60""", (channel_id,))
+    return rows
 
 def latest(channel_id):
     s = db.q("SELECT * FROM snapshots WHERE channel_id=? ORDER BY id DESC LIMIT 1", (channel_id,), one=True)

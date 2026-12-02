@@ -70,6 +70,14 @@ MIGRATIONS = [
     """CREATE TABLE IF NOT EXISTS events (
         id INTEGER PRIMARY KEY AUTOINCREMENT, created REAL, channel_id INTEGER, level TEXT, text TEXT)""",
     "CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)",
+    """CREATE TABLE IF NOT EXISTS video_stats (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, video_id INTEGER, taken REAL, views INTEGER, minutes REAL,
+        avg_view_pct REAL, avg_view_sec REAL, likes INTEGER, comments INTEGER, subs INTEGER)""",
+    """CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER, created REAL, data TEXT)""",
+    """CREATE TABLE IF NOT EXISTS tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER, report_id INTEGER, created REAL,
+        title TEXT, detail TEXT, kind TEXT, topic TEXT, status TEXT DEFAULT 'open')""",
 ]
 
 def conn():

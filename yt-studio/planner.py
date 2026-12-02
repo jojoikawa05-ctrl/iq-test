@@ -1,6 +1,6 @@
 """Content plan: what goes out on which channel on which day. Claude can suggest topics for the coming days."""
 import datetime, json, time
-import db, profiles, claude_client, youtube
+import db, profiles, claude_client, youtube, analyst
 
 STATUSES = {"idea": "идея", "approved": "одобрено", "queued": "делается", "done": "готово",
             "failed": "ошибка", "skipped": "пропущено"}
@@ -95,6 +95,7 @@ def suggest(ch, days=7):
         f"Channel: {ch['name']}", f"Niche: {ch.get('topic') or '-'}", f"Format: {fmt}", "Channel language: English",
         f"Audience: {prof['audience'] or '-'}", f"Tone: {prof['tone'] or '-'}", f"Owner's rules: {prof['rules'] or '-'}",
         f"Analytics: {stats}",
+        "Lessons from the latest analytics report:\n" + ("\n".join("- " + l for l in analyst.learnings(ch["id"])) or "- none yet"),
         "Already published or produced (do not repeat):\n" + ("\n".join("- " + t for t in published) or "- nothing yet"),
         "Already planned (do not repeat):\n" + ("\n".join("- " + t for t in planned) or "- nothing yet"),
         "Ideas needed (date: count):\n" + "\n".join(f"- {d}: {n}" for d, n in need.items()),
