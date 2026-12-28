@@ -34,7 +34,7 @@ def building(x, y, w, d, h, col, r):
 def tree(x, y, s=1.):
     obj("tr", cone(.012 * s, .009 * s, .1 * s, 8), mat("#7A4A2C"), None, (x, y, .05 * s)); obj("lf", ball(1, 12), mat("#58B368", .8), None, (x, y, .14 * s), (.065 * s, .065 * s, .075 * s), ol=.05)
 def city():
-    kit.HAZE.update(col=lin("#F6A66E"), a=5.5, b=17); s = reset(spp=6, sky=("#4B5FC4", "#F48C6A", "#FFD08A"), sun=(4.2, (62, 0, -38), "#FFC58A"), amb=.95); light("AREA", (-3, -5, 4), 160, "#8FA8FF", rot=(45, 0, -30), size=4)
+    kit.HAZE.update(col=lin("#F6A66E"), a=5.5, b=17); s = reset(sky=("#4B5FC4", "#F48C6A", "#FFD08A"), sun=(4.2, (62, 0, -38), "#FFC58A"), amb=.95); light("AREA", (-3, -5, 4), 160, "#8FA8FF", rot=(45, 0, -30), size=4)
     obj("gr", box(60, 60, .1), mat("#B9A7B8", .9), None, (0, 0, -.052), smooth=False); r = random.Random(5); pal = ["#E07A5F", "#81B29A", "#F2CC8F", "#6C8EBF", "#C08497", "#7D83B8", "#E9A178", "#5FA8A0"]
     for x in (-3.3, 0, 3.3): obj("rd", box(1.0, 60, .01), mat("#5B5668", .9), None, (x, 0, .0), smooth=False); [obj("ln", box(.025, .16, .004), mat("#FFF6DC"), None, (x, y * .34 - 8, .007), smooth=False) for y in range(48)]
     for y in (-3.4, 1.6, 6.4): obj("rd", box(60, .8, .01), mat("#5B5668", .9), None, (0, y, .0015), smooth=False)
@@ -84,7 +84,7 @@ def shot_shoe():
     return f
 # ---------------------------------------------------------------- arena
 def shot_arena():
-    kit.HAZE.update(a=1e6, b=2e6); reset(spp=6, sky=("#0B0F26", "#1C2350"), sun=None, amb=2.0); light("SPOT", (-3.5, -4, 6), 2600, "#FFE9BF", rot=(38, 0, -40), size=.4, spot=45); light("SPOT", (3.5, 3.5, 5.5), 1300, "#6FA8FF", rot=(-40, 0, 130 + 0), size=.4, spot=60); light("AREA", (0, -5, 3.5), 300, "#FFE2C4", rot=(58, 0, 0), size=3)
+    kit.HAZE.update(a=1e6, b=2e6); reset(sky=("#0B0F26", "#1C2350"), sun=None, amb=2.0); light("SPOT", (-3.5, -4, 6), 2600, "#FFE9BF", rot=(38, 0, -40), size=.4, spot=45); light("SPOT", (3.5, 3.5, 5.5), 1300, "#6FA8FF", rot=(-40, 0, 130 + 0), size=.4, spot=60); light("AREA", (0, -5, 3.5), 300, "#FFE2C4", rot=(58, 0, 0), size=3)
     obj("fl", box(12, 9, .1), mat("#D98E4A", .25, spec=.6), None, (0, 0, -.05), smooth=False); W = mat("#FFF3DC", .4); [obj("pl", box(12, .012, .002), mat("#B8733A", .4), None, (0, y * .5 - 4, .001), smooth=False) for y in range(17)]
     obj("cc", lathe([(1.3, 0), (1.3, .004), (1.24, .004), (1.24, 0)], 48), W, None); obj("ml", box(.05, 9, .004), W, None, smooth=False); obj("in", cone(1.0, 1.0, .004, 40), mat("#C0392B", .4), None)
     r = random.Random(8); crowd = []; body = lathe([(.02, 0), (.15, .0), (.17, .2), (.1, .36), (.02, .38)], 12); hd = ball(.15, 14)
@@ -106,7 +106,7 @@ def shot_arena():
     return f
 # ---------------------------------------------------------------- school
 def hall():
-    kit.HAZE.update(a=1e6, b=2e6); reset(spp=6, sky=("#BFE4FF", "#FFF6E0"), sun=None, amb=.65)
+    kit.HAZE.update(a=1e6, b=2e6); reset(sky=("#BFE4FF", "#FFF6E0"), sun=None, amb=.65)
     obj("fl", box(4.4, 16, .1), mat("#E9DCC3", .18, spec=.6), None, (0, 3, -.05), smooth=False); [obj("t", box(.55, .55, .002), mat("#CFE0D2", .2, spec=.6), None, (-1.93 + i * .55, j * .55 - 4.5, .001), smooth=False) for i in range(8) for j in range(28) if (i + j) % 2]
     WL = mat("#F3E3BD", .9); obj("wl", box(.1, 16, 3.2), WL, None, (-2.2, 3, 1.6), smooth=False); obj("wr", box(.1, 16, 3.2), WL, None, (2.2, 3, 1.6), smooth=False); obj("ce", box(4.4, 16, .1), mat("#FBF6EA", .9), None, (0, 3, 3.2), smooth=False)
     for q, n0 in ((-1, 0), (1, 1)):

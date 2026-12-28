@@ -12,10 +12,10 @@ def back(x): x = max(0., min(1., x)); return 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x -
 def lerp(a, b, k): return a + (b - a) * k
 def seg(t, a, b): return max(0., min(1., (t - a) / (b - a)))
 HAZE = dict(col=(.9, .45, .3), a=1e6, b=2e6)
-def reset(res=(1280, 720), spp=10, sky=("#8FD3FF", "#FFF3D6"), sun=(3.5, (50, 0, 35), "#FFF0D0"), amb=.8, exposure=0):
+def reset(res=(1280, 720), spp=2, sky=("#8FD3FF", "#FFF3D6"), sun=(3.5, (50, 0, 35), "#FFF0D0"), amb=.8, exposure=0):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; r = s.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = res; r.film_transparent = False
     c = s.cycles; c.device = "CPU"; c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 3; c.diffuse_bounces = 1; c.glossy_bounces = 1; c.transparent_max_bounces = 6; c.caustics_reflective = c.caustics_refractive = False
-    try: c.denoising_quality = "FAST"; c.denoising_prefilter = "FAST"
+    try: c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"
     except Exception: pass
     r.use_persistent_data = True; s.view_settings.view_transform = "Standard"; s.view_settings.exposure = exposure; r.image_settings.file_format = "PNG"; r.image_settings.compression = 5
     w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; n, l = w.node_tree.nodes, w.node_tree.links; n.clear(); o = n.new("ShaderNodeOutputWorld"); tc = n.new("ShaderNodeTexCoord"); sp = n.new("ShaderNodeSeparateXYZ"); rp = n.new("ShaderNodeValToRGB"); b1 = n.new("ShaderNodeBackground"); b2 = n.new("ShaderNodeBackground"); lp = n.new("ShaderNodeLightPath"); mx = n.new("ShaderNodeMixShader")
