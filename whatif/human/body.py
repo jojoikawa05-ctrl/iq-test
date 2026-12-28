@@ -57,7 +57,8 @@ class Human:
         s.L = L = CAST[who]; v0, G = base(); v = v0.copy(); sx = L["sex"]
         def add(n, w): i, d = target(n); v[i] += d * w
         for a, w in L["age"]: add("macrodetails/%s-%s-%s" % (L["race"], sx, a), w); add("macrodetails/universal-%s-%s-averagemuscle-%s" % (sx, a, L["weight"]), w)
-        for n, w in (("nose/nose-scale-vert-decr", .35), ("nose/nose-point-up", .5), ("nose/nose-width3-decr", .4), ("nose/nose-scale-depth-decr", .3), ("mouth/mouth-scale-horiz-incr", .35), ("head/head-round", .5), ("neck/neck-scale-horiz-decr", .5), ("neck/neck-scale-depth-decr", .5), ("cheek/l-cheek-volume-incr", .5), ("cheek/r-cheek-volume-incr", .5), ("chin/chin-width-decr", .3), ("hands/l-hand-scale-incr", .5), ("hands/r-hand-scale-incr", .5), ("hands/l-hand-fingers-diameter-incr", .7), ("hands/r-hand-fingers-diameter-incr", .7)): add(n, w)
+        if L.get("teen"): height = L.get("tall", 1.22)
+        for n, w in (("hands/l-hand-scale-incr", .25), ("hands/r-hand-scale-incr", .25)) if L.get("teen") else (("nose/nose-scale-vert-decr", .35), ("nose/nose-point-up", .5), ("nose/nose-width3-decr", .4), ("nose/nose-scale-depth-decr", .3), ("mouth/mouth-scale-horiz-incr", .35), ("head/head-round", .5), ("neck/neck-scale-horiz-decr", .5), ("neck/neck-scale-depth-decr", .5), ("cheek/l-cheek-volume-incr", .5), ("cheek/r-cheek-volume-incr", .5), ("chin/chin-width-decr", .3), ("hands/l-hand-scale-incr", .5), ("hands/r-hand-scale-incr", .5), ("hands/l-hand-fingers-diameter-incr", .7), ("hands/r-hand-fingers-diameter-incr", .7)): add(n, w)
         v = zup(v); W = json.load(open(D + "/rigs/standard/weights.mixamo.json")); W = W.get("weights", W); W = {k: x for k, x in W.items() if k.startswith(PX)}; N = len(v); s.names = list(W); w = np.zeros((N, len(W)))
         for j, k in enumerate(s.names): a = np.array(W[k], float).reshape(-1, 2); w[a[:, 0].astype(int), j] = a[:, 1]
         s.w = w; hj = s.names.index(PX + "Head"); hw = w[:, hj].copy(); eyeL, eyeR = np.arange(14598, 14670), np.arange(14670, 14742); hw[13380:13606] = 1; hw[14598:15128] = 1
@@ -141,18 +142,26 @@ class Human:
         top = [f for f in B if isin(f, TOR | ARM | LEG) and nk(ce[id(f)]) and ce[id(f)][2] > hip + (-.035 if not J else .0) and ((fa(ce[id(f)]) < .93) if not J else (ua(ce[id(f)]) < .10))]
         bot = [f for f in B if isin(f, LEG | {"Spine"} | FT) and ce[id(f)][2] < hip + .075 and ce[id(f)][2] > (ank + .02 if not J else knee + .03) and ax(ce[id(f)]) < .3]
         shoe = [f for f in B if isin(f, FT | {"LeftLeg", "RightLeg"}) and ce[id(f)][2] < ank + .035]
-        covered = set(map(id, [f for f in top if (fa(ce[id(f)]) < .80 if not J else ua(ce[id(f)]) < -.05) and along(ce[id(f)], n0, n1) < -.25])) | set(map(id, [f for f in bot if ce[id(f)][2] > (ank + .05 if not J else knee + .06)])) | set(map(id, shoe)) | set(map(id, [f for f in B if ce[id(f)][2] > s.neck[2] - .012 and ax(ce[id(f)]) < .15]))
+        covered = set(map(id, [f for f in top if (fa(ce[id(f)]) < .80 if not J else ua(ce[id(f)]) < -.05) and along(ce[id(f)], n0, n1) < (-.25 if not L.get('teen') else -.7)])) | set(map(id, [f for f in bot if ce[id(f)][2] > (ank + .05 if not J else knee + .06)])) | set(map(id, shoe)) | set(map(id, [f for f in B if ce[id(f)][2] > s.neck[2] - .012 and ax(ce[id(f)]) < .15]))
         skin = skinmat(L["skin"]); s.skin = skin; lip = skinmat("#%02x%02x%02x" % tuple(int(int(L["skin"][i:i + 2], 16) * k) for i, k in ((1, .93), (3, .72), (5, .74))), "lip"); keep = [f for f in B if id(f) not in covered]; ix = np.unique(np.concatenate(keep)); s.body = s.add("body", ix, keep, v[ix], skin, shapes=True, sub=1)
         # clothes
-        T = cloth(L["top"]); T2 = cloth(dark(L["top"], .84), .5, 90); P = cloth(L["bot"], .3, 200); sm = lambda x: float(ease(x))
+        T = cloth(L["top"]); T2 = cloth(L.get('sleeve') or L.get('stripe') or dark(L["top"], .84), .5, 90); P = cloth(L["bot"], .3, 200); sm = lambda x: float(ease(x))
         def ring(faces, test): return [1 if test(ce[id(f)]) else 0 for f in faces]
         hem = min(ce[id(f)][2] for f in top)
         def puff(a):
             o = np.ones(len(a)); 
             for i in np.unique(np.concatenate(top)): t = fa(a[i]); z = a[i, 2] - hem; o[i] = 1 + (.9 * math.exp(-((t - .66) / .14) ** 2) - .62 * float(smoothstep((t - .76) / .1))) * (t > 0) + (.8 * math.exp(-((z - .075) / .05) ** 2) - .35 * float(smoothstep((.03 - z) / .03))) * (ax(a[i]) < shx)
             return o
-        i, co, nr = s.garment(top, .019 if not J else .013, 10 if not J else 7, puff if not J else None); s.hem2 = float(co[:, 2].min()); arm_ = np.array([ua(q) if ax(q) > shx * .75 else 0. for q in co]); zt = s.rest["LeftArm"].translation[2]; co = s.loose(i, co, smoothstep((zt - .015 - co[:, 2]) / .07) * smoothstep((shx * 1.12 - np.abs(co[:, 0])) / (shx * .22)) * smoothstep((.10 - arm_) / .10)); s.top = s.add("top", i, top, co, T, solid=.006, sub=1, mats=[T, T2 if not J else cloth("#FFFFFF")], fm=ring(top, (lambda c: fa(c) > .80 or (c[2] < hem + .030 and ax(c) < shx)) if not J else (lambda c: False)))
-        pf = lambda a: 1 + .8 * np.exp(-((a[:, 2] - (ank + .05)) / .05) ** 2) if not J else 1 + 1.6 * np.clip((hip - a[:, 2]) / (hip - knee), 0, 1)
+        i, co, nr = s.garment(top, (.019 if not L.get('teen') else .013) if not J else .013, 10 if not J else 7, puff if not J else None); s.hem2 = float(co[:, 2].min()); zt = s.rest["LeftArm"].translation[2]; arm_ = np.array([ua(q) if ax(q) > shx * .75 and not (L.get('teen') and q[2] < zt - .13 and ax(q) < shx * 1.4 and ax(q) < ex) else 0. for q in co]); co = s.loose(i, co, smoothstep((zt - .015 - co[:, 2]) / .07) * smoothstep((shx * 1.12 + (np.maximum(0, zt - .10 - co[:, 2]) * .5 if L.get('teen') else 0) - np.abs(co[:, 0])) / (shx * .22)) * smoothstep((.10 - arm_) / .10)); s.top = s.add("top", i, top, co, T, solid=.006, sub=1, mats=[T, T2 if not J else cloth("#FFFFFF")], fm=ring(top, (lambda c: fa(c) > .80 or (L.get('sleeve') and ua(c) > .10) or (L.get('stripe') and abs(c[2] - (zt - .075)) < .026 and ua(c) < .1) or (not L.get('sleeve') and not L.get('stripe') and c[2] < hem + .030 and ax(c) < shx)) if not J else (lambda c: False)))
+        if L.get('teen') and not J:  # clean colour borders: a signed field on the cloth instead of whole faces
+            me = s.top.data; at = me.attributes.new("two", "FLOAT", "POINT"); vz = s.v[i]; fld = []
+            for c in vz:
+                torso = ua(c) < .12; q = [(fa(c) - .80)]
+                if L.get('sleeve'): q.append((ua(c) - .10) * .5)
+                if L.get('stripe') and torso: q.append(.024 - abs(c[2] - (zt - .080)))
+                fld.append(max(q))
+            at.data.foreach_set("value", np.array(fld, np.float32)); me.polygons.foreach_set("material_index", [0] * len(me.polygons)); m = T; nt = m.node_tree; an = nt.nodes.new("ShaderNodeAttribute"); an.attribute_name = "two"; gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0; mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[6].default_value = (*lin(L["top"]), 1); mx.inputs[7].default_value = (*lin(L.get('sleeve') or L.get('stripe') or dark(L["top"], .84)), 1); nt.links.new(an.outputs["Fac"], gt.inputs[0]); nt.links.new(gt.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+        pf = lambda a: (1 + L.get('baggy', 0) * smoothstep((hip - .06 - a[:, 2]) / .12)) + (.8 + L.get('baggy', 0)) * np.exp(-((a[:, 2] - (ank + .05)) / .05) ** 2) if not J else 1 + 1.6 * np.clip((hip - a[:, 2]) / (hip - knee), 0, 1)
         i, co, _ = s.garment(bot, .011, 7, pf); crz = s.v[:13380][np.abs(s.v[:13380, 0]) < .006]; crz = crz[(crz[:, 2] < hip) & (crz[:, 2] > knee)][:, 2].min(); co = s.loose(i, co, smoothstep((co[:, 2] - crz - .004) / .045)); s.bot = s.add("bot", i, bot, co, P, solid=.005, sub=1)
         for q in ('Left', 'Right'): s.shoe(q, shoe, ce)
         bv = BVHTree.FromPolygons([tuple(x) for x in v[:13380]], B); s.bvh = bv; tb = BVHTree.FromPolygons([tuple(x) for x in s.top.data.vertices.foreach_get and [tuple(q.co) for q in s.top.data.vertices]], [tuple(p.vertices) for p in s.top.data.polygons])
@@ -167,7 +176,7 @@ class Human:
                 for A, C in zip(R, R[1:]): [b.faces.new((A[j], A[(j + 1) % k], C[(j + 1) % k], C[j])) for j in range(k)]
                 b.faces.new(R[0]); b.faces.new(R[-1][::-1])
             h = obj("hood", mesh(hood), T); m = h.modifiers.new("s", "SUBSURF"); m.levels = m.render_levels = 1; s.attach(h, "Spine2")
-            for q in (-1, 1): s.attach(tube([front(q * .024, zc - .03 - .018 * j, .004) for j in range(5)], .0032, mat("#FFFFFF", .6), (1, 1, 1, 1, 1.7)), "Spine2")
+            for q in ((-1, 1) if not L.get('logo') else ()): s.attach(tube([front(q * .024, zc - .03 - .018 * j, .004) for j in range(5)], .0032, mat("#FFFFFF", .6), (1, 1, 1, 1, 1.7)), "Spine2")
             z0 = s.hem2 + .048; pk = []
             def pocket(b):
                 gx, gz = 12, 7; R = []
@@ -177,7 +186,7 @@ class Human:
             o = obj("pocket", mesh(pocket), T); m = o.modifiers.new("s", "SOLIDIFY"); m.thickness = .005; m.offset = 0; m = o.modifiers.new("b", "SUBSURF"); m.levels = m.render_levels = 1; s.attach(o, "Spine")
         else:
             cu = bpy.data.curves.new("n", "FONT"); cu.body = "7"; cu.size = .13; cu.extrude = .002; cu.align_x = cu.align_y = "CENTER"; cu.materials.append(mat("#FFFFFF")); o = link(bpy.data.objects.new("n", cu)); p = front(0, neck - .15, .008); o.location = p; o.rotation_euler = (rad(88), 0, 0); s.attach(o, "Spine2")
-        n0, n1 = V(s.rest["Neck"].translation), V(s.rest["Head"].translation); s.attach(tube([n0.lerp(n1, k) for k in (-1.0, -.45, 0, .5, 1.0, 1.6)], .040, skin, [2.0, 1.55, 1.1, .96, .96, 1]), "Neck")
+        n0, n1 = V(s.rest["Neck"].translation), V(s.rest["Head"].translation); s.attach(tube([n0.lerp(n1, k) for k in (-1.0, -.45, 0, .5, 1.0, 1.6)], .040 if not L.get('teen') else (.037 if L['sex'] == 'male' else .031), skin, [2.0, 1.55, 1.1, .96, .96, 1] if not L.get('teen') else [1.5, 1.3, 1.1, 1, 1, 1.05]), "Neck")
         s.face(G, eyeL, eyeR, bv)
     def attach(s, o, bone):
         """Rigid child of a bone, given in rest-pose coordinates."""

@@ -147,6 +147,36 @@ def shot_turn():
             p.stand(t + s, sway=2.2); H = p.pos["Head"]; q, sg = ("Right", -1) if x < 0 else ("Left", 1); p.arm_to(q, H + V((sg * (.29 + .06 * sin(t * 13 + s)), -.10, .13)), palm=(0, -1, 0)); p.fingers(q, .08, 1); p.face_to(8 * sin(t * 2 + s), 0, 6 * sin(t * 3 + s)); p.look(smile=1, open=.4 + .2 * sin(t * 5 + s), brow=.4, blink=bl(t, (.8 + s * .3, 2.6))); p.apply(x, 0, abs(sin(t * 5.2 + s)) * .05, y0, K, sq=.05 * cos(t * 10.4 + 2 * s))
         FX[0].at(t, .25, (0, .2, 1.4), 1.3); FX[1].at(t, 2.9, (0, .2, 1.4), 1.3); a = 2 * pi * ease(t / 3.6); cam((4.0 * sin(a), -4.0 * cos(a), 1.45), (0, 0, 1.02), 31); toon.turn_key(math.degrees(a))
     return f
+def shot_cast():
+    """Line-up of the teen cast; t = 0 front, 1 three-quarter, 2 hero face, 3 girl face, 4 back."""
+    from teen import Teen; kit.reset(sky=("#2B1B7A", "#7A3BE0", "#FF6FA8")); obj("gr", box(30, 30, .1), kit.mat("#5B3BD0", .3), None, (0, 0, -.05)); A = [(Teen(n), x) for n, x in (("kid1", -1.32), ("priya", -.66), ("hero", 0), ("kid2", .66), ("dax", 1.32))]
+    def f(t):
+        t = int(t)
+        for i, (p, x) in enumerate(A):
+            p.stand(i * 1.3, sway=1.8, spread=.075); n = p.L; S2 = p.pos["Spine2"]
+            if i == 2: p.arm_to("Right", p.pos["Hips"] + V((-.14, -.06, .02)), palm=(1, 0, 0)); p.face_to(-6, 0, 3)
+            if i == 4: p.arm_to("Right", p.pos["Head"] + V((-.20, -.13, -.02)), palm=(0, -1, 0)); p.fingers("Right", .1, .8)
+            if i == 1: p.arm_to("Left", p.pos["Hips"] + V((.13, .0, .04)), pole=(1, .5, 0), palm=(-1, 0, 0)); p.face_to(8, 0, -5)
+            p.look(smile=(.5, .6, .35, .8, .3)[i], side=(0, .5, .7, 0, .8)[i], lid=(.08, .05, .1, 0, .16)[i], open=.35 if i == 3 else 0, angry=(.0, .1, .25, -.2, .3)[i]); p.apply(x, 0, 0, (10, 6, 0, -6, -10)[i], 1.55)
+        if t == 4: toon.turn_key(180)
+        H = lambda i: (A[i][1] * 1., 0, A[i][0].hc.z * 1.55); cam(*[((0, -7.2, 1.2), (0, 0, .98), 56), ((-3.2, -6.0, 1.25), (0, 0, .98), 54), ((-.28, -1.45, 1.82), H(2), 46), ((-.92, -1.45, 1.70), H(1), 46), ((0, 7.2, 1.35), (0, 0, .98), 56)][t])
+    return f
+SHOTS.append(("cast", 40, 45))
+def shot_squad():
+    """Four friends stride down the corridor toward the camera."""
+    from teen import Teen; op.hall(); W = 1.5; A = [(Teen(n), x, y, ph, sp) for n, x, y, ph, sp in (("hero", -.05, 0, 0, 1.0), ("priya", -.78, .42, .47, 1.06), ("kid1", .72, .50, .22, .97), ("dax", .22, 1.25, .7, .96), ("kid2", -.48, 1.45, .1, 1.05))]; v = A[0][0].stride("Walk") * W; dW = A[0][0].clips["Walk"][1]
+    def f(t):
+        y0 = 3.2 - v / dW * t
+        for i, (p, x, y, ph, sp) in enumerate(A):
+            k = (v / dW) / (p.stride("Walk") * W / dW); p.reset(); p.stretch = {}; p.clip("Walk", t + ph, speed=k); s = i * 1.3; tu = ease(seg(t, .7, 1.1)) * (1 - ease(seg(t, 2.0, 2.4)))
+            for q in ("Left", "Right"): p.fingers(q, .35, .1)
+            yaw = [16 * tu, 30 * tu, -24 * tu, 0, 10][i]; p.face_to(yaw + 3 * sin(t * 2 + s), -2, 3 * sin(t * 3 + s))
+            if i == 0: u = sin(pi * seg(t, 1.0, 2.2)) ** .7; p.arm_to("Right", p.pos["Head"] + V((-.13, -.10, .09)), w=u, palm=(.6, .4, 0)); p.fingers("Right", .15, .4)
+            tk = talk(t, .9, 2.1) if i == 1 else 0
+            p.look(gaze=(yaw / 60, 0), smile=(.45, .7, .5, .3, .7)[i], side=(.7, .2, .3, .8, 0)[i], lid=(.10, .04, .10, .16, .0)[i], open=tk * .6 if i == 1 else (.35 * tu if i == 2 else 0), brow=.3 * tu, angry=(.2, 0, 0, .2, -.2)[i], blink=bl(t, (.35 + s * .21, 1.7 + s * .15))); p.apply(x, y0 + y, 0, 0, W)
+        g = t / 2.6; cam((.55 - .5 * g, y0 - lerp(3.6, 2.3, ease(g)), lerp(.75, 1.25, ease(g))), (0, y0 + .2, lerp(1.0, 1.42, ease(g))), lerp(31, 37, g), roll=lerp(-4, 1, g))
+    return f
+SHOTS.append(("squad", 50, 52.6))
 SHOTS.append(("turn", 30, 33.6))
 if __name__ == "__main__":
     n = sys.argv[2]; a, b = [(x[1], x[2]) for x in SHOTS if x[0] == n][0]; F = globals()["shot_" + n]()
