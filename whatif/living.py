@@ -6,8 +6,8 @@ W, H = 1920, 1080
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 def ease(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
 class Shot:
-    def __init__(s, img, depth, eyes=(), blinks=(1.1, 3.6), sway=None, breathe=None, movers=(), zoom=(1.06, 1.16), focus=(512, 288), pan=(0, 0), para=46, dust=0, dustcol=(1., .9, .65), confetti=0, shake=0, glance=((0, 0, 0),), beams=0, pupils=()):
-        s.k = W / 1024; im = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4); s.d = cv2.GaussianBlur(cv2.resize(depth.astype(np.float32), (W, H)), (0, 0), 7)
+    def __init__(s, img, depth, eyes=(), blinks=(1.1, 3.6), sway=None, breathe=None, movers=(), zoom=(1.06, 1.16), focus=(512, 288), pan=(0, 0), para=46, dust=0, dustcol=(1., .9, .65), confetti=0, shake=0, glance=((0, 0, 0),), beams=0, pupils=(), soft=7):
+        s.k = W / 1024; im = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4); s.d = cv2.GaussianBlur(cv2.resize(depth.astype(np.float32), (W, H)), (0, 0), soft)
         s.__dict__.update(eyes=eyes, blinks=blinks, sway=sway, breathe=breathe, movers=movers, zoom=zoom, focus=focus, pan=pan, para=para, dust=dust, dustcol=dustcol, confetti=confetti, shake=shake, glance=glance, beams=beams)
         s.pupils = pupils
         if pupils:  # lift pupils off the painting so that glances move them without bending
