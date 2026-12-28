@@ -67,7 +67,7 @@ SHRUG = lambda x, z=-.20: ("Head", (x, -.20, z), (1 if x > 0 else -1, .4, -.6), 
 X = .40
 def duo(shot, mk, kk, extra=True):
     objs = hall(); m = Live(Idol("mina"), mk, (-X, 0, 0), 48, 3, talker(shot, "mina")); k = Live(Idol("kai"), kk, (X, .02, 0), -46, 5, talker(shot, "kai")); ex = []
-    if extra: ex = [Live(Idol("ruby"), [(0, dict(yaw=10, smile=.6, handL=("Head", (.20, -.15, -.12), (1, .1, -.6), (0, -.6, .3), .3)))], (-.55, 4.6, 0), 60, 7), Live(Idol("leo"), [(0, dict(yaw=-8, smile=.5, laugh=.2, handL=POCK["L"], handR=POCK["R"]))], (.35, 4.7, 0), -55, 9)]
+    if extra: ex = [Live(Idol("ruby"), [(-9, dict(yaw=10, smile=.6, handL=("Head", (.20, -.15, -.12), (1, .1, -.6), (0, -.6, .3), .3)))], (-.55, 4.6, 0), 60, 7), Live(Idol("leo"), [(-9, dict(yaw=-8, smile=.5, laugh=.2, handL=POCK["L"], handR=POCK["R"]))], (.35, 4.7, 0), -55, 9)]
     def f(t, dt): [e.step(t, dt) for e in ex]; return m.step(t, dt), k.step(t, dt)
     return f, m, k
 def two():
@@ -94,10 +94,10 @@ def low():
     L = D_["lie2"]; s0 = .45; t1 = s0 + L + .28; a = Idol; top = 2.72
     hall(); K = Idol("kai"); D = Drop(); H0 = 1.90; S2 = 1.415; k = Live(K, [(-9, dict(scale=1.22, E=.6, sad=.8, wide=.4, pitch=16, gx=.1, gy=-.3, yaw=4, handR=NECK, handL=POCK["L"], shrug=.4)), (s0 - .1, dict(gx=-.7, gy=.4, yaw=-12, pitch=6, O=.2, E=0)), (s0 + L * .50, dict(gx=.1, gy=-.35, yaw=6, pitch=16, roll=7, smile=.9, sad=.6, handL=SHRUG(.34), handR=SHRUG(-.34), shrug=1., brow=.6)), (t1 - .2, dict(wide=.9, brow=1, sad=0, crouch=.05, smile=0, O=.3, noblink=1)), (t1, dict(scale=S2, crouch=0, O=.8, shrug=.2, pitch=6)), (t1 + .14, dict(wince=1., wide=0, O=0, E=.9, sad=1, angry=.3, pitch=24, roll=10, shrug=1, crouch=.035, handL=("Head", (.115, -.045, .185), (1, 0, .3), (0, .2, -1), .3), handR=("Head", (-.115, -.045, .185), (-1, 0, .3), (0, .2, -1), .3))), (t1 + .85, dict(wince=0, E=.5, smile=.5, sad=.9, pitch=20, gy=-.4))], (0, 0, 0), -10, 5, talker("low", "kai"))
     P = Puff(t1, (0, 0, .9), 20, 6, 1.3); st = Puff(t1 + .12, (0, -.05, 2.42), 9, 8, .8, 1); n = next(d for q, d, _ in SH if q == "low")
-    def f(t, dt): sc = k.step(t, dt); P(t); st(t); j = math.exp(-max(0, t - t1 - .1) * 8) * (t > t1 + .1) * .03; g = ez(seg(t, t1 - .05, t1 + .25)); cam((lerp(-.30, -.42, g), lerp(-2.05, -2.75, g), lerp(1.28, 1.42, g)), (j * sin(t * 80), 0, lerp(1.83, 2.02, g) + j * cos(t * 95)), lerp(44, 42, g), roll=lerp(4, -3, ez(t / n))); D(V((0, 0, 0)), 0); return 2.4
+    def f(t, dt): sc = k.step(t, dt); P(t); st(t); j = math.exp(-max(0, t - t1 - .1) * 8) * (t > t1 + .1) * .03; g = ez(seg(t, t1 - .28, t1 + .06)); cam((lerp(-.30, -.42, g), lerp(-2.05, -2.75, g), lerp(1.28, 1.42, g)), (j * sin(t * 80), 0, lerp(1.83, 2.02, g) + j * cos(t * 95)), lerp(44, 42, g), roll=lerp(4, -3, ez(t / n))); D(V((0, 0, 0)), 0); return 2.4
     return f
 FN = dict(two=two, kai=kai, pop=pop, mina=mina, low=low); BLUR = dict(two=(3.3, 7), kai=(1.9, 13), pop=(5.0, 5), mina=(2.0, 13), low=(3.2, 9))
-def shot(name, res=(1600, 900), spp=10, th=1): idol._img.clear(); f = FN[name](); r = bpy.context.scene.render; r.resolution_x, r.resolution_y = res; bpy.context.scene.cycles.samples = spp; r.threads_mode = "FIXED"; r.threads = th; [f(-(20 - i) / FPS, None if i == 0 else 1) for i in range(20)]; return f
+def shot(name, res=(1600, 900), spp=8, th=1): idol._img.clear(); f = FN[name](); r = bpy.context.scene.render; r.resolution_x, r.resolution_y = res; bpy.context.scene.cycles.samples = spp; r.threads_mode = "FIXED"; r.threads = th; [f(-(20 - i) / FPS, None if i == 0 else 1) for i in range(20)]; return f
 if __name__ == "__main__":
     a = sys.argv
     if a[1] == "voice": print(SH, TOTAL)

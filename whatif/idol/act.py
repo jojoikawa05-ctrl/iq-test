@@ -28,8 +28,8 @@ class Live:
             h = k.get("hand" + q[0]); w = float(s.sp("w" + q[0], 1. if h else 0., 3., .75)); H = s.x.get("last" + q[0])
             if h: s.x["last" + q[0]] = H = h
             if H and w > .01:
-                o = a.pos[H[0]]; tgt = V(s.sp("h" + q[0], H[1], 3.2, .55)) + V((.006 * sin(t * 3.1 + e), .004 * br, .008 * sin(t * 2.3 + p + e) + .012 * nod)); a.arm_to(q, o + tgt, w=min(1, max(0, w)), pole=H[2], palm=H[3]); c = H[4] if len(H) > 4 else .3; 
-                if len(H) > 6: cur = (a.g[q + "Hand"] @ V((e, 0, 0))).normalized(); full = cur.rotation_difference(V(H[6]).normalized()); a._down(q + "Hand", Q().slerp(full, .8 * min(1, max(0, w))))
+                pl = H[2] or (e, .2, -.7); tgt = V(s.sp("h" + q[0], a.pos[H[0]] + V(H[1]), 2.3, .66)) + V((.006 * sin(t * 3.1 + e), .004 * br, .008 * sin(t * 2.3 + p + e) + .012 * nod)); pm = s.sp("p" + q[0], H[3] or (0, .6, -.6), 3.2, .85); a.arm_to(q, tgt, w=min(1, max(0, w)), pole=tuple(s.sp("e" + q[0], pl, 3.0, .85)), palm=tuple(pm)); c = float(s.sp("c" + q[0], H[4] if len(H) > 4 else .3, 4., .8)); 
+                cur = (a.g[q + "Hand"] @ V((e, 0, 0))).normalized(); up = V(s.sp("u" + q[0], H[6] if len(H) > 6 else (e, 0, .01), 3.2, .85)); k6 = float(s.sp("k" + q[0], .8 if len(H) > 6 else 0., 3.2, .85)); full = cur.rotation_difference(up.normalized()); a._down(q + "Hand", Q().slerp(full, min(1, max(0, k6)) * min(1, max(0, w))))
                 a.fingers(q, c + .05 * sin(t * 2 + e) + .1 * nod, H[5] if len(H) > 5 else .2, .2); H = None
             else: a.fingers(q, .26 + .05 * sin(t * 1.3 + p + e), .1, .2)
         j = max((x for x in s.sac if x[0] <= t), default=(0, 0, 0), key=lambda x: x[0]); gx, gy = g("gx") + j[1], g("gy") + j[2]; b = max([0] + [max(0, 1 - abs(t - u - .04) / .10) for u in s.blinks]) if not k.get("noblink") else 0
