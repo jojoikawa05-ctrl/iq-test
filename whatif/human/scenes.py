@@ -47,7 +47,7 @@ def shot_shoe():
         for q, s in (("Left", 1), ("Right", -1)): kn = P.pos[q + "Leg"]; P.arm_to(q, kn + V((s * .035, -.045, .055)), w=k, pole=(s * 1., .7, 0), palm=(-s * .2, .5, -1)); P.fingers(q, .3, .5)
         P.face_to(5 * sin(t * 2.4), 8 * k + 10, 7 * sin(t * 2.1) * k); P.look(gaze=(-.05 + .25 * sin(t * 4), -.85), wide=.5 + .4 * (t > 1.7), brow=.7, angry=-.8, open=.18 + .5 * ease(seg(t, 1.6, 1.8)), width=.75, smile=-.6, blink=bl(t, (1.35,))); P.apply(0, 0, 0, 0, K)
         for i, (c, x, y, ph) in enumerate(cars): j = max(0, sin(t * 11 + ph)) * .022 * ((t * 1.6 + ph) % 2 < 1.2); c.location = (x, y - .25 * (1 - ease(seg(t, 0, .4 + i * .02))), j); c.rotation_euler = (j * 3, 0, pi)
-        g = t / 2.7; cam((-1.05 + .3 * g, -3.0 + .2 * g, .72), (.0, -.35, lerp(.84, .52, ease(seg(t, .3, 1.2)))), lerp(41, 32, ease(seg(t, .3, 1.2))), roll=-3)
+        g = t / 2.7; cam((-1.05 + .3 * g, -3.0 + .2 * g, .72), (.0, -.35, lerp(1.0, .52, ease(seg(t, .3, 1.2)))), lerp(50, 32, ease(seg(t, .3, 1.2))), roll=-3)
     return f
 def crowd_meshes(n=4):
     out = []
