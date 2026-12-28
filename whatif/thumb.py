@@ -10,5 +10,5 @@ c.drawRect(skia.Rect.MakeXYWH(-10, 980, 2000, 200), fillp("#4B4F5E")); line(c, [
 heli(c, 1790, 210, 1.05, .3, -1)
 person(c, "you", 470, 1040, 64, 6.6, "shrug", "happy", 0, .8, 1, (.6, -.3), 2)
 [car(c, x, 1055, 1.1, col) for x, col in ((820, "#E8453C"), (1120, "#FFFFFF"), (1690, "#7DBB5A"))]
-text(c, "1 LIE", 430, 210, 250, "#FFFFFF", 44, rot=-4); text(c, "= +1 INCH", 440, 400, 130, YEL, 28, rot=-4)
+text(c, "1 LIE", 430, 200, 230, "#FFFFFF", 42, rot=-4); text(c, "= 256 FT", 450, 400, 165, YEL, 34, rot=-4)
 s.makeImageSnapshot().save("out/thumbnail.png"); os.system("cd out && ffmpeg -y -v error -i thumbnail.png -vf scale=246:-1 t246.png")
