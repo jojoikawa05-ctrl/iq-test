@@ -19,6 +19,10 @@
 - `shorts/` — генераторы IQ-Shorts, озвучка Kokoro (`shorts/tts/`, скачивается `python shorts\setup_tts.py`), брендинг.
 - `channels/` — оформление и тексты новых каналов: Promptonaire (ИИ и заработок), Garage Chronicles (@GarageChroniclesTV, истории машин),
   Whatifology (анимированные истории). План — `channels/ПЛАН_3_КАНАЛОВ.txt`.
+- `whatif/` — **главный формат: длинные (12–15 мин) истории «What If You…» на английском**. `engine.py` — персонажи, фоны, камера;
+  `ep01_script.py` — сценарий (метки `[+1]` рост, `[0.5]` пауза), `ep01_scenes.py` — сцены, `voice.py` — озвучка, `sound.py` — музыка и звуки,
+  `render.py --sheet i j out.png` — проверка кадров, `render.py --part i n` — рендер частями, `thumb.py` — обложка. Результат в `whatif/out/` (не в git).
+- `.claude/skills/video-review/` — навык разбора видео; прогонять КАЖДЫЙ ролик до показа владельцу.
 - `videos/` — уже готовые ролики по папкам (Batch 01–03, Long Videos, Professor Octo).
 - `assets/fonts/` — шрифты (Montserrat, Noto Color Emoji), пути в коде относительные.
 
