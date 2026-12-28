@@ -6,9 +6,12 @@ W, H = 1920, 1080
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 def ease(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
 class Shot:
-    def __init__(s, img, depth, eyes=(), blinks=(1.1, 3.6), sway=None, breathe=None, movers=(), zoom=(1.06, 1.16), focus=(512, 288), pan=(0, 0), para=46, dust=0, dustcol=(1., .9, .65), confetti=0, shake=0, glance=((0, 0, 0),), beams=0):
+    def __init__(s, img, depth, eyes=(), blinks=(1.1, 3.6), sway=None, breathe=None, movers=(), zoom=(1.06, 1.16), focus=(512, 288), pan=(0, 0), para=46, dust=0, dustcol=(1., .9, .65), confetti=0, shake=0, glance=((0, 0, 0),), beams=0, pupils=()):
         s.k = W / 1024; im = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4); s.d = cv2.GaussianBlur(cv2.resize(depth.astype(np.float32), (W, H)), (0, 0), 7)
         s.__dict__.update(eyes=eyes, blinks=blinks, sway=sway, breathe=breathe, movers=movers, zoom=zoom, focus=focus, pan=pan, para=para, dust=dust, dustcol=dustcol, confetti=confetti, shake=shake, glance=glance, beams=beams)
+        s.pupils = pupils
+        if pupils:  # lift pupils off the painting so that glances move them without bending
+            m = np.zeros((H, W), np.uint8); [cv2.circle(m, (int(x * s.k), int(y * s.k)), int(r * s.k * 1.3) + 2, 255, -1) for x, y, r in pupils]; s.clean = cv2.inpaint(im, m, 7, cv2.INPAINT_TELEA)
         s.states = [im] + ([s.lid(im, q) for q in (.55, 1.)] if eyes else [])
         s.w = {}; s.g = lambda key, cx, cy, rx, ry, p=2: s.w.setdefault(key, np.exp(-(((XX - cx * s.k) / (rx * s.k)) ** 2 + ((YY - cy * s.k) / (ry * s.k)) ** 2) ** (p / 2)))
     def lid(s, im, q):
@@ -39,8 +42,12 @@ class Shot:
             g = [0, 0]
             for i, (t0, gx, gy) in enumerate(s.glance):
                 if t >= t0: r = ease((t - t0) / .09); g = [g[0] + (gx - g[0]) * r, g[1] + (gy - g[1]) * r]
-            if abs(g[0]) + abs(g[1]) > .01:
-                for i, ey in enumerate(s.eyes): m = look("e%d" % i, ey[0], ey[1], ey[2] * .62, ey[3] * .62, 4); X -= m * g[0] * k; Y -= m * g[1] * k
+            if s.pupils:
+                src = s.clean.copy()
+                for (x, y, r) in s.pupils:
+                    q8 = lambda v: int(v * k * 8); P = lambda dx, dy: (q8(x + g[0] + dx), q8(y + g[1] + dy))
+                    cv2.circle(src, P(0, 0), q8(r), (20, 16, 24), -1, cv2.LINE_AA, 3)
+                    if r > 10: cv2.circle(src, P(-r * .32, -r * .35), q8(r * .24), (255, 255, 255), -1, cv2.LINE_AA, 3)
         o = cv2.remap(src, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT).astype(np.float32) / 255
         if s.beams: o = o * (1 + s.beams * (.5 + .5 * sin(t * 1.3 + 1)) * np.clip(o.mean(-1, keepdims=True) - .45, 0, 1))
         if s.dust: o = s.particles(o, t, z, cx)
