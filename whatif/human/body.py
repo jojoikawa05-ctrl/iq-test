@@ -30,20 +30,25 @@ def zup(a): return np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1) * .1
 UN = "expression/units/caucasian/"
 EXPR = ["eye-left-closure", "eye-right-closure", "eye-left-opened-up", "eye-right-opened-up", "eyebrows-left-down", "eyebrows-right-down", "eyebrows-left-up", "eyebrows-right-up", "eyebrows-left-inner-up", "eyebrows-right-inner-up", "mouth-open", "mouth-corner-puller", "mouth-depression", "mouth-pursing", "mouth-part-later", "mouth-elevation"]
 CAST = dict(
- hero=dict(sex="male", age=(("child", .75), ("young", .25)), race="caucasian", skin="#F2B189", hair="#3B2117", iris="#6B3F1E", top="#F6B91D", bot="#2F4C86", shoe="#D8322C", style="messy", weight="averageweight"),
- jersey=dict(sex="male", age=(("child", .75), ("young", .25)), race="caucasian", skin="#F2B189", hair="#3B2117", iris="#6B3F1E", top="#F6B91D", bot="#F6B91D", shoe="#D8322C", style="messy", weight="averageweight", jersey=1),
- priya=dict(sex="female", age=(("child", .75), ("young", .25)), race="african", skin="#A2643D", hair="#17100F", iris="#3A2112", top="#D9437F", bot="#22696B", shoe="#EFEFF4", style="buns", weight="averageweight", lash=1))
-for n_, a_, k_ in (("dax", "hero", dict(skin="#E9A47A", hair="#D9A840", top="#5B3FC4", bot="#23243A", shoe="#F1F1F4", style="short", iris="#3E6E8E")), ("kid1", "hero", dict(skin="#B57444", hair="#1C1412", top="#2E9C86", bot="#39424F", shoe="#EBB53A", style="short", race="african")), ("kid2", "priya", dict(skin="#F6C3A0", hair="#C2501F", top="#4A7FE0", bot="#4A3A6E", iris="#3F7A4F", race="caucasian")), ("kid3", "hero", dict(skin="#8A5433", hair="#15100E", top="#D9472F", bot="#2B3A55", style="short", race="african")), ("kid4", "priya", dict(skin="#EFB48E", hair="#2A1A14", top="#7A4FC0", bot="#2B3340", race="asian"))): CAST[n_] = {**CAST[a_], **k_}
+ hero=dict(sex="male", age=(("child", .75), ("young", .25)), race="caucasian", skin="#FFBE94", hair="#5A2A20", iris="#9A4E1C", top="#FFC81A", bot="#3B62E6", shoe="#FF3B4E", style="messy", weight="averageweight"),
+ jersey=dict(sex="male", age=(("child", .75), ("young", .25)), race="caucasian", skin="#FFBE94", hair="#5A2A20", iris="#9A4E1C", top="#FFC81A", bot="#FFC81A", shoe="#FF3B4E", style="messy", weight="averageweight", jersey=1),
+ priya=dict(sex="female", age=(("child", .75), ("young", .25)), race="african", skin="#B4693F", hair="#33204A", iris="#6A3416", top="#FF4A98", bot="#16B5A8", shoe="#EFEFF4", style="buns", weight="averageweight", lash=1))
+for n_, a_, k_ in (("dax", "hero", dict(skin="#E9A47A", hair="#D9A840", top="#7A4BFF", bot="#23243A", shoe="#F1F1F4", style="short", iris="#3E6E8E")), ("kid1", "hero", dict(skin="#B57444", hair="#1C1412", top="#1FD39A", bot="#6A4FC0", shoe="#EBB53A", style="short", race="african")), ("kid2", "priya", dict(skin="#F6C3A0", hair="#FF6A2B", top="#35A0FF", bot="#7A48D0", iris="#3F7A4F", race="caucasian")), ("kid3", "hero", dict(skin="#8A5433", hair="#15100E", top="#D9472F", bot="#2B3A55", style="short", race="african")), ("kid4", "priya", dict(skin="#EFB48E", hair="#2A1A14", top="#7A4FC0", bot="#2B3340", race="asian"))): CAST[n_] = {**CAST[a_], **k_}
+TOON = os.environ.get("LOOK", "toon") == "toon"
 def skinmat(col, name="skin"):
-    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*lin(col), 1); b.inputs["Roughness"].default_value = .48; b.inputs["Specular IOR Level"].default_value = .35; b.inputs["Subsurface Weight"].default_value = .22; b.inputs["Subsurface Radius"].default_value = (1., .35, .2); b.inputs["Subsurface Scale"].default_value = .03; return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*lin(col), 1); b.inputs["Roughness"].default_value = .48; b.inputs["Specular IOR Level"].default_value = .35; b.inputs["Subsurface Weight"].default_value = .22; b.inputs["Subsurface Radius"].default_value = (1., .35, .2); b.inputs["Subsurface Scale"].default_value = .03
+    if name == "skin": t = m.node_tree; a = t.nodes.new("ShaderNodeAttribute"); a.attribute_name = "blush"; x = t.nodes.new("ShaderNodeMix"); x.data_type = "RGBA"; c = lin(col); x.inputs[6].default_value = (*c, 1); x.inputs[7].default_value = (min(1, c[0] * 1.02), c[1] * .42, c[2] * .42, 1); t.links.new(a.outputs["Fac"], x.inputs[0]); t.links.new(x.outputs[2], b.inputs["Base Color"])
+    if TOON: b.inputs["Subsurface Weight"].default_value = 0
+    return m
 def cloth(col, bump=.25, scale=260, rough=.85):
+    if TOON: bump = 0
     m = bpy.data.materials.new("cloth"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]; b.inputs["Base Color"].default_value = (*lin(col), 1); b.inputs["Roughness"].default_value = rough; b.inputs["Sheen Weight"].default_value = .25; b.inputs["Specular IOR Level"].default_value = .2
     t = n.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value = scale; t.inputs["Detail"].default_value = 1; bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .002; tc = n.new("ShaderNodeTexCoord"); l.new(tc.outputs["Object"], t.inputs["Vector"]); l.new(t.outputs[0], bp.inputs["Height"])
-    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.4, 1.4, 1.9); f = n.new("ShaderNodeTexNoise"); f.inputs["Scale"].default_value = 5.5; f.inputs["Detail"].default_value = 1.5; f.inputs["Distortion"].default_value = .8; b2 = n.new("ShaderNodeBump"); b2.inputs["Strength"].default_value = .32; b2.inputs["Distance"].default_value = .022; l.new(tc.outputs["Object"], mp.inputs[0]); l.new(mp.outputs[0], f.inputs["Vector"]); l.new(f.outputs[0], b2.inputs["Height"]); l.new(b2.outputs[0], bp.inputs["Normal"]); l.new(bp.outputs[0], b.inputs["Normal"]); return m
+    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.4, 1.4, 1.9); f = n.new("ShaderNodeTexNoise"); f.inputs["Scale"].default_value = 5.5; f.inputs["Detail"].default_value = 1.5; f.inputs["Distortion"].default_value = .8; b2 = n.new("ShaderNodeBump"); b2.inputs["Strength"].default_value = .32 if not TOON else .12; b2.inputs["Distance"].default_value = .022; l.new(tc.outputs["Object"], mp.inputs[0]); l.new(mp.outputs[0], f.inputs["Vector"]); l.new(f.outputs[0], b2.inputs["Height"]); l.new(b2.outputs[0], bp.inputs["Normal"]); l.new(bp.outputs[0], b.inputs["Normal"]); return m
 def eyemat(iris):
     m = bpy.data.materials.new("eye"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]; b.inputs["Roughness"].default_value = .06; b.inputs["Coat Weight"].default_value = .6; tc = n.new("ShaderNodeTexCoord"); s = n.new("ShaderNodeSeparateXYZ"); cb = n.new("ShaderNodeCombineXYZ"); ln = n.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; r = n.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
     l.new(tc.outputs["Object"], s.inputs[0]); l.new(s.outputs[0], cb.inputs[0]); l.new(s.outputs[2], cb.inputs[1]); l.new(cb.outputs[0], ln.inputs[0]); l.new(ln.outputs["Value"], r.inputs[0]); W = (.93, .92, .90, 1); e[0].position = 0; e[0].color = (.004, .003, .003, 1); e[1].position = 1; e[1].color = W
-    for p, c in ((.235, (.004, .003, .003, 1)), (.27, (*[v * 1.7 for v in lin(iris)], 1)), (.43, (*lin(iris), 1)), (.50, (*[v * .25 for v in lin(iris)], 1)), (.545, W)): q = e.new(p); q.color = c
+    for p, c in ((.31, (.004, .003, .003, 1)), (.345, (*[v * 1.7 for v in lin(iris)], 1)), (.52, (*lin(iris), 1)), (.60, (*[v * .25 for v in lin(iris)], 1)), (.64, W)): q = e.new(p); q.color = c
     l.new(r.outputs[0], b.inputs["Base Color"]); return m
 def smoothstep(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 
@@ -102,6 +107,11 @@ class Human:
         if solid: t = o.modifiers.new("sol", "SOLIDIFY"); t.thickness = solid; t.offset = 1
         if sub: t = o.modifiers.new("sub", "SUBSURF"); t.levels = t.render_levels = sub
         return o
+    def loose(s, i, co, w, tuck=0.):
+        """Toy clothes: the trunk of a garment becomes one smooth rounded barrel, no body shape shows through."""
+        m = w > .5; z = co[:, 2]; Z = np.linspace(z[m].min(), z[m].max(), 14); h = (Z[1] - Z[0]) * 1.2; q = [co[m & (np.abs(z - a) < h)] for a in Z]; X = np.array([np.abs(k[:, 0]).max() for k in q]); F = np.array([k[:, 1].min() for k in q]); B = np.array([k[:, 1].max() for k in q]); sm = lambda a: np.polyval(np.polyfit(Z, a, 2), Z)
+        X, F, B = [(sm(a) + a.max() * e) / (1 + e) for a, e in ((X, .3),)] + [None, None]; f = np.array([k[:, 1].min() for k in q]); b = np.array([k[:, 1].max() for k in q]); F = sm(f) * .5 + f.min() * .5; B = sm(b) * .4 + b.max() * .6
+        x_, f_, b_ = np.interp(z, Z, X), np.interp(z, Z, F), np.interp(z, Z, B); c = (f_ + b_) / 2; y_ = (b_ - f_) / 2; dx, dy = co[:, 0], co[:, 1] - c; R = np.hypot(dx, dy) + 1e-9; p = 2.35; k = (np.abs(dx / R / x_) ** p + np.abs(dy / R / y_) ** p) ** (-1 / p); out = co.copy(); g = (k / R); out[:, 0] = co[:, 0] + (dx * g - co[:, 0]) * w; out[:, 1] = co[:, 1] + (c + dy * g - co[:, 1]) * w; return out
     def garment(s, faces, off, it, puff=None):
         idx = np.unique(np.concatenate(faces)); st = set(idx.tolist()); co = s.v.copy(); nrm = np.zeros_like(co)
         for f in faces: a = s.v[f]; n = np.cross(a[1] - a[0], a[2] - a[0]); nrm[f] += n / (np.linalg.norm(n) + 1e-12)
@@ -141,9 +151,9 @@ class Human:
             o = np.ones(len(a)); 
             for i in np.unique(np.concatenate(top)): t = fa(a[i]); z = a[i, 2] - hem; o[i] = 1 + (.9 * math.exp(-((t - .66) / .14) ** 2) - .62 * float(smoothstep((t - .76) / .1))) * (t > 0) + (.8 * math.exp(-((z - .075) / .05) ** 2) - .35 * float(smoothstep((.03 - z) / .03))) * (ax(a[i]) < shx)
             return o
-        i, co, nr = s.garment(top, .019 if not J else .013, 10 if not J else 7, puff if not J else None); s.hem2 = float(co[:, 2].min()); s.top = s.add("top", i, top, co, T, solid=.006, sub=1, mats=[T, T2 if not J else cloth("#FFFFFF")], fm=ring(top, (lambda c: fa(c) > .80 or (c[2] < hem + .030 and ax(c) < shx)) if not J else (lambda c: False)))
+        i, co, nr = s.garment(top, .019 if not J else .013, 10 if not J else 7, puff if not J else None); s.hem2 = float(co[:, 2].min()); arm_ = np.array([ua(q) if ax(q) > shx * .75 else 0. for q in co]); zt = s.rest["LeftArm"].translation[2]; co = s.loose(i, co, smoothstep((zt - .015 - co[:, 2]) / .07) * smoothstep((shx * 1.12 - np.abs(co[:, 0])) / (shx * .22)) * smoothstep((.10 - arm_) / .10)); s.top = s.add("top", i, top, co, T, solid=.006, sub=1, mats=[T, T2 if not J else cloth("#FFFFFF")], fm=ring(top, (lambda c: fa(c) > .80 or (c[2] < hem + .030 and ax(c) < shx)) if not J else (lambda c: False)))
         pf = lambda a: 1 + .8 * np.exp(-((a[:, 2] - (ank + .05)) / .05) ** 2) if not J else 1 + 1.6 * np.clip((hip - a[:, 2]) / (hip - knee), 0, 1)
-        i, co, _ = s.garment(bot, .011, 7, pf); s.bot = s.add("bot", i, bot, co, P, solid=.005, sub=1)
+        i, co, _ = s.garment(bot, .011, 7, pf); crz = s.v[:13380][np.abs(s.v[:13380, 0]) < .006]; crz = crz[(crz[:, 2] < hip) & (crz[:, 2] > knee)][:, 2].min(); co = s.loose(i, co, smoothstep((co[:, 2] - crz - .004) / .045)); s.bot = s.add("bot", i, bot, co, P, solid=.005, sub=1)
         for q in ('Left', 'Right'): s.shoe(q, shoe, ce)
         bv = BVHTree.FromPolygons([tuple(x) for x in v[:13380]], B); s.bvh = bv; tb = BVHTree.FromPolygons([tuple(x) for x in s.top.data.vertices.foreach_get and [tuple(q.co) for q in s.top.data.vertices]], [tuple(p.vertices) for p in s.top.data.polygons])
         def front(x, z, off=.0, tree=tb): h = tree.ray_cast(V((x, -1, z)), V((0, 1, 0))); return h[0] + V((0, -off, 0)) if h[0] else V((x, -.1, z))
@@ -203,7 +213,9 @@ class Human:
             for (px, py, pz, a, bb, cc) in ((1.0, .10, -.10, .018, .030, .044), (1.02, .06, -.02, .015, .036, .030)):
                 for q in bmesh.ops.create_icosphere(b, subdivisions=3, radius=1)["verts"]: q.co = C + V((sg * (HR * px + q.co.x * a + max(0, q.co.y) * .012), HR * py + q.co.y * bb, HR * pz + q.co.z * cc))
         b.to_mesh(me); b.free(); o = obj("head", me, s.skin); m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = .0042; m = o.modifiers.new("s", "SMOOTH"); m.factor = .6; m.iterations = 9; dg = bpy.context.evaluated_depsgraph_get(); dg.update(); nm = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = nm; nm.polygons.foreach_set("use_smooth", [True] * len(nm.polygons)); nm.materials.clear(); nm.materials.append(s.skin); s.head = o
-        s.hb = BVHTree.FromPolygons([q.co[:] for q in nm.vertices], [tuple(p.vertices) for p in nm.polygons]); co = np.array([q.co[:] for q in nm.vertices]); s.jaw = lambda p: -.030 * float(smoothstep((C.z - HR * .30 - p[2]) / (HR * .5))) * float(smoothstep((C.y + .02 - p[1]) / (HR * .7)))
+        s.hb = BVHTree.FromPolygons([q.co[:] for q in nm.vertices], [tuple(p.vertices) for p in nm.polygons]); co = np.array([q.co[:] for q in nm.vertices]); at = nm.color_attributes.new("blush", "FLOAT_COLOR", "POINT"); q_ = (co - np.array(C)) / HR; bl_ = np.zeros(len(co))
+        for x0, y0, z0, r0, k0 in ((.60, -.68, -.30, .24, .55), (-.60, -.68, -.30, .24, .55), (0, -1.1, -.20, .20, .40), (1.05, .1, -.1, .22, .4), (-1.05, .1, -.1, .22, .4)): bl_ = np.maximum(bl_, k0 * np.exp(-((q_ - (x0, y0, z0)) ** 2).sum(1) / r0 ** 2))
+        at.data.foreach_set("color", np.repeat(bl_[:, None], 4, 1).astype(np.float32).ravel()); s.jaw = lambda p: -.030 * float(smoothstep((C.z - HR * .30 - p[2]) / (HR * .5))) * float(smoothstep((C.y + .02 - p[1]) / (HR * .7)))
         o.shape_key_add(name="Basis"); k = o.shape_key_add(name="jaw"); d = co.copy(); d[:, 2] += [s.jaw(p) for p in co]; k.data.foreach_set("co", d.astype(np.float32).ravel()); k.value = 0; s.attach(o, "Head")
         # eyes: ball, two eyelids that turn like shutters, lash line
         er = HR * .345; s.eyer = er; em = eyemat(L["iris"]); s.lids = []; s.ec = []
@@ -269,7 +281,7 @@ class Human:
             for q in (-1, 1):
                 p, d = surf(q * 118, 50, .050); s.attach(obj("bun", ball(1, 32), hm, None, p, (.066,) * 3), "Head"); pr = d.to_track_quat("Z", "Y")
                 for k in range(8): a = k * pi / 4; s.attach(tube([p + pr @ V((cos(a + t * .9) * .068 * sin(t * 1.5 + .2), sin(a + t * .9) * .068 * sin(t * 1.5 + .2), .070 * cos(t * 1.5 + .2))) for t in (0, .35, .7, 1.05, 1.4, 1.75)], .019, hm, [.4, .9, 1, 1, .9, .4], flat=.7, centre=p), "Head")
-                s.attach(obj("tie", lathe([(.9, -.2), (1.05, 0), (.9, .2)], 24), mat("#F6B91D", .6), None, surf(q * 118, 50, .004)[0], (.036, .036, .03), [math.degrees(x) for x in pr.to_euler()]), "Head")
+                s.attach(obj("tie", lathe([(.9, -.2), (1.05, 0), (.9, .2)], 24), mat("#FFC81A", .6), None, surf(q * 118, 50, .004)[0], (.036, .036, .03), [math.degrees(x) for x in pr.to_euler()]), "Head")
     def expr(s, **k): pass
 Vector3 = lambda x, y, z: V((x, y, z))
 def _cap(b):

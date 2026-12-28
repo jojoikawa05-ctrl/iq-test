@@ -120,8 +120,8 @@ class Actor(Human):
             for n, ch, p0, p1 in ((U, F, a, k), (F, H, k, a + u * D)): cur = (s.g[n] @ (s.rest[ch].translation - s.rest[n].translation)).normalized(); s._down(n, cur.rotation_difference((p1 - p0).normalized()))
             s._down(H, s.g[H].inverted() and (Q() @ s.g[H].inverted()))
         return s
-    def apply(s, x=0, y=0, z=0, yaw=0, scale=1.):
-        s.root.location = (x, y, z); s.root.rotation_euler = (0, 0, rad(yaw)); s.root.scale = (scale,) * 3; L = {}
+    def apply(s, x=0, y=0, z=0, yaw=0, scale=1., sq=0.):
+        s.root.location = (x, y, z); s.root.rotation_euler = (0, 0, rad(yaw)); s.root.scale = (scale * (1 - sq * .5), scale * (1 - sq * .5), scale * (1 + sq)); L = {}
         for n in s.order:
             p = s.par[n]; R0 = s.rest[n].to_quaternion(); W = s.g[n] @ R0; b = s.arm.pose.bones[PX + n]; k = s.scl(n)
             if p is None: b.rotation_quaternion = R0.inverted() @ W; b.location = R0.inverted() @ s.hip
