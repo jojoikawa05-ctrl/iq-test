@@ -22,9 +22,10 @@
 - `whatif/` — **главный формат: длинные (12–15 мин) истории «What If You…» на английском**. `engine.py` — персонажи, фоны, камера;
   `ep01_script.py` — сценарий (метки `[+1]` рост, `[0.5]` пауза), `ep01_scenes.py` — сцены, `voice.py` — озвучка, `sound.py` — музыка и звуки,
   `render.py --sheet i j out.png` — проверка кадров, `render.py --part i n` — рендер частями, `thumb.py` — обложка. Результат в `whatif/out/` (не в git).
-  **Текущий стиль (проба, ждёт оценки владельца): `whatif/toon3d/`** — настоящая 3D-анимация на Blender (`pip install bpy opencv-python-headless skia-python pillow`, Python 3.13): `kit.py` — куклы со скелетом,
-  2D-лица, обводка; `opening.py` — сцены (`still <сцена> <папка> <сек…>` — проверка кадра); `build.sh <папка>` — рендер; `finish.py` — склейка со звуком. Около 3 с на кадр.
-  Отклонено владельцем: плоский 2D (`engine.py`) и «ожившие картинки» (`living.py`, `painted/`: «как презентация»). Нужны действие и движение персонажей в каждой сцене.
+  **Текущий стиль (проба, ждёт оценки владельца): `whatif/human/`** — 3D-персонажи на Blender с человеческой анатомией и скелетом (`pip install bpy opencv-python-headless pillow`, Python 3.13).
+  `body.py` — лепка персонажа, одежда, лицо (список `CAST`); нужны данные MPFB2 (`git clone https://github.com/makehumancommunity/mpfb2`, путь в `MPFB_DATA`); `motion.py` — готовые движения (ходьба, бег…, Quaternius CC0, `clips/`), перенос на наш скелет, руки/ноги по IK;
+  `scenes.py` — сцены (`still <сцена> <папка> <сек…>` — проверка кадра); `build.sh <папка>` — рендер; склейка — `toon3d/finish.py`. Декорации берутся из `toon3d/opening.py`.
+  Отклонено владельцем: плоский 2D (`engine.py`), «ожившие картинки» (`living.py`, `painted/`: «как презентация»), куклы из трубок (`toon3d/kit.py` Puppet: «ошибки анатомии»). Нужны действие и движение персонажей в каждой сцене.
 - `.claude/skills/video-review/` — навык разбора видео; прогонять КАЖДЫЙ ролик до показа владельцу.
 - `videos/` — уже готовые ролики по папкам (Batch 01–03, Long Videos, Professor Octo).
 - `assets/fonts/` — шрифты (Montserrat, Noto Color Emoji), пути в коде относительные.
