@@ -68,7 +68,22 @@ class Nodes:
         s.last = n; return n.outputs[out]
     def math(s, op, a, b=0., clamp=False): return s("ShaderNodeMath", a, b, operation=op, use_clamp=clamp)
     def mix(s, f, a, b, blend="MIX"): c = lambda x: x if isinstance(x, bpy.types.NodeSocket) else (*x[:3], 1); return s("ShaderNodeMixRGB", f, c(a), c(b), blend_type=blend)
-def paint(kind_, tex, col, spec):
+CEL = os.environ.get("IDOL", "cel") == "cel"
+# shadow side of every material: skin turns peach, cloth and hair turn cool
+SHADE = dict(face="#F9CDBE", body="#F5C2B2", hair="#A79AD6", top="#AFA2DA", bottom="#A79AD6", shoes="#AFA2DA", acc="#C0A8D8", mouth="#FFFFFF")
+def cel(m, N, kind_, C, al, spec, outline):
+    """Drawn look: flat colour goes to the emission pass, the shadow tint to diffuse colour; stage.py joins them with the hard sun."""
+    soft = kind_ in ("lash", "brow", "spark", "iris", "white"); al = al if kind_ in ("hair", "lash", "brow", "spark", "iris") else N.math("GREATER_THAN", al, .5); clear = N("ShaderNodeBsdfTransparent"); N("ShaderNodeLightPath"); shadow = N.last.outputs[1]
+    if outline:
+        N("ShaderNodeNewGeometry"); back = N.last.outputs[6]; k = dict(face=(.42, .14, .10), body=(.42, .14, .10)).get(kind_, (.20, .16, .26)); C = N.mix(1., C, k, "MULTIPLY"); al = N.math("MULTIPLY", N.math("MULTIPLY", N.math("GREATER_THAN", al, .5), back), N.math("SUBTRACT", 1., shadow)); o = N("ShaderNodeMixShader", al, clear, N("ShaderNodeEmission", C, 1.))
+    else:
+        n = N("ShaderNodeNewGeometry", out=1); v = N.last.outputs[4]; up = N("ShaderNodeVectorMath", v, (0, 0, .75), operation="ADD"); h = N("ShaderNodeVectorMath", up, operation="NORMALIZE"); N("ShaderNodeVectorMath", n, h, operation="DOT_PRODUCT"); d = N.last.outputs[1]; step = lambda x, a, b: N("ShaderNodeMapRange", x, a, b, 0., 1., interpolation_type="SMOOTHSTEP"); N("ShaderNodeVectorMath", n, v, operation="DOT_PRODUCT"); fr = N.math("SUBTRACT", 1., N.last.outputs[1])
+        if kind_ == "hair": band = N.math("MULTIPLY", step(d, .90, .945), N.math("SUBTRACT", 1., step(d, .965, .99))); C = N.mix(N.math("MULTIPLY", band, .55), C, lin(spec["shine"]) if "shine" in spec else N.mix(.40, C, (1, .93, 1), "SCREEN")); C = N.mix(N.math("MULTIPLY", step(fr, .62, .80), .35), C, (1., .86, .92))
+        if kind_ in ("top", "bottom", "shoes"): C = N.mix(N.math("MULTIPLY", step(fr, .70, .84), .22), C, (1., .92, .95))
+        e = N("ShaderNodeEmission", C, 1.25 if kind_ == "spark" else 1.); t = (0, 0, 0) if soft else lin(spec.get("shade", SHADE.get(kind_, "#B0A0D8")))
+        sh = e if soft else N("ShaderNodeAddShader", e, N("ShaderNodeBsdfDiffuse", (*t, 1))); a2 = N.math("MULTIPLY", al, N.math("SUBTRACT", 1., shadow)) if soft or kind_ in ("face", "mouth") else al; o = N("ShaderNodeMixShader", a2, clear, sh)
+    N.t.links.new(o, N.t.nodes.new("ShaderNodeOutputMaterial").inputs[0]); m.cycles.emission_sampling = "NONE"; return m
+def paint(kind_, tex, col, spec, outline=False):
     """spec: dye '#hex' or (root, tip); zones [(axis, op, value, '#hex')]; prints [(image, x0, x1, z0, z1)]; glow, gloss, metal."""
     m = bpy.data.materials.new(kind_); N = Nodes(m); rp = N("ShaderNodeAttribute", attribute_name="rp", out=1); xyz = N("ShaderNodeSeparateXYZ", rp); X, Y, Z = N.last.outputs; ax = N.math("ABSOLUTE", X); dye = spec.get("dye"); im = N("ShaderNodeTexImage", image=image(tex, bool(dye))); al = N.last.outputs[1]
     if dye:
@@ -79,6 +94,7 @@ def paint(kind_, tex, col, spec):
     else: C = N.mix(1., im, tuple(col[:3]), "MULTIPLY"); C = N.mix(1., C, lin(spec.get("tint", (1, 1, 1))), "MULTIPLY")
     for p, x0, x1, z0, z1 in spec.get("prints", ()):
         u = N("ShaderNodeCombineXYZ", N.math("DIVIDE", N.math("SUBTRACT", X, x0), x1 - x0), N.math("DIVIDE", N.math("SUBTRACT", Z, z0), z1 - z0), 0.); q = N("ShaderNodeTexImage", u, image=image(p), extension="CLIP"); a = N.last.outputs[1]; C = N.mix(N.math("MULTIPLY", a, N.math("LESS_THAN", Y, spec.get("front", .0))), C, q)
+    if CEL: return cel(m, N, kind_, C, al, spec, outline)
     if kind_ in ("white", "iris", "spark", "brow", "lash", "mouth"):
         k = dict(white=.80, iris=1.35, spark=1.5, brow=.5, lash=.35, mouth=.45)[kind_]; e = N("ShaderNodeEmission", C, k); d = N("ShaderNodeBsdfDiffuse", C); sh = N("ShaderNodeAddShader", e, N("ShaderNodeMixShader", .25 if kind_ in ("white", "iris") else .6, N("ShaderNodeBsdfTransparent", (0, 0, 0, 1)), d))
     else:
@@ -100,16 +116,20 @@ class Idol(Actor):
         for a in ("LeftArm", "LeftForeArm", "LeftUpLeg", "LeftLeg"):
             for a in (a, a.replace("Left", "Right")): s.fix[a] = (s.rest[CH[a]].translation - s.rest[a].translation).normalized().rotation_difference(motion._k["rdir"][a])
         for q in ("Left", "Right"): s.fix[q + "Hand"] = s.fix[q + "ForeArm"]
-        hs = dict(rs=dict(Head=L.get("head", 1.))); VV, NN, FF, UU, II, WW, MI, TP, mats = [], [], [], [], [], [], [], [], []; s.morph = {}; n0 = 0; s.dyn = []
+        hs = dict(rs=dict(Head=L.get("head", 1.))); VV, NN, FF, UU, II, WW, MI, TP, mats = [], [], [], [], [], [], [], [], []; inks = []; s.morph = {}; n0 = 0; s.dyn = []
         wear = [(L["base"], ("face", "mouth", "brow", "lash", "white", "iris", "spark"), hs), (L["base"], ("body",), hs), (L.get("hair", L["base"]), ("hair",), {**hs, **L.get("hairfit", {})})] + list(L["wear"])
         for src, kinds, fit in wear:
             M = source(src); use = [t for t in M["mat"] if kind(t) in kinds and not any(w in t["en"] for w in fit.get("skip", ()))]; bv, bn = s.fit(M, src, fit)
             for t in use:
+                k = kind(t)
+                if k == "brow" and CEL:
+                    q = np.unique(M["f"][t["f"][0]:t["f"][1]])
+                    for sg in (1, -1): j = q[bv[q][:, 0] * sg > 0]; c = bv[j].mean(0); bv[j] = c + (bv[j] - c) * np.array([1.04, 1, 1.55])
                 k = kind(t); f = M["f"][t["f"][0]:t["f"][1]]
                 if k == "body" and "body" in L: f = f[s.bodymask(M, f, L["body"], bv)]
                 u, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3); bm = s.bones(M, src); VV.append(bv[u]); NN.append(bn[u]); FF.append(f[:, ::-1] + n0); UU.append(M["uv"][u]); II.append(bm[M["I"][u]]); WW.append(M["W"][u]); MI.append(np.full(len(f), len(mats))); z = bv[u][:, 2]; hd = A["bp"][ix["Head"]][2]; TP.append(np.clip((hd + L.get("tip", (.10, -.05))[0] - z) / (L.get("tip", (.10, -.05))[0] - L.get("tip", (.10, -.05))[1]), 0, 1)); spec = dict(L.get("paint", {}).get(t["name"], L.get("paint", {}).get(k, {})))
                 if k == "face": c = s.mouth(M, bv); hw = L.get("lipw", .0185); spec.update(lx=(c[0] - hw, c[0] + hw), lz=(c[2] - hw * .5, c[2] + hw * .5))
-                col = t["col"]; mats.append(paint(k, os.path.join(M["dir"], M["tex"][t["tex"]]), [c ** 2.2 for c in col[:3]], spec))
+                col = t["col"]; tp = os.path.join(M["dir"], M["tex"][t["tex"]]) if "tex" not in spec else os.path.join(D, spec["tex"]); mats.append(paint(k, tp, [c ** 2.2 for c in col[:3]], spec)); inks.append(paint(k, tp, [c ** 2.2 for c in col[:3]], spec, True) if CEL and k in ("face", "body", "hair", "top", "bottom", "shoes", "acc") else None)
                 if src == L["base"] and k in ("face", "mouth", "brow", "lash", "white", "iris", "spark"):
                     lut = np.full(len(M["v"]), -1); lut[u] = np.arange(len(u)) + n0
                     for _, (I, DD, en) in M["morph"].items():
@@ -117,8 +137,15 @@ class Idol(Actor):
                         if o.any(): s.morph.setdefault(en, []).append((j[o], DD[o]))
                 n0 += len(u)
         fz = np.concatenate([v for v, k in zip(VV, [0])]); ear = fz[np.abs(fz[:, 0]).argmax()]; s.gear(L, VV, NN, FF, UU, II, WW, MI, TP, mats, n0, ear)
+        if CEL: s.catch(VV, NN, FF, UU, II, WW, MI, TP, mats, wear)
+        if CEL: c = np.array([0, fz[:, 1].min() + .115, fz[:, 2].min() + .115]); q = (fz - c) * np.array([1, 1.25, .55]); q /= np.linalg.norm(q, axis=1, keepdims=True); NN[0] = NN[0] * .12 + q * .88; NN[0] /= np.linalg.norm(NN[0], axis=1, keepdims=True)
         s.v0 = np.concatenate(VV); s.n0 = np.concatenate(NN); s.I = np.concatenate(II); s.W = np.concatenate(WW); F = np.concatenate(FF); uv = np.concatenate(UU); s.morph = {k: (np.concatenate([a for a, _ in x]), np.concatenate([b for _, b in x])) for k, x in s.morph.items()}; s.bp = np.array([b["p"] for b in s.B]); s.bpar = [s.bi.get(b["par"], -1) if b["par"] else -1 for b in s.B]
-        me = bpy.data.meshes.new(name); me.from_pydata(s.v0.tolist(), [], F.tolist()); q = uv[F.ravel()].copy(); q[:, 1] = 1 - q[:, 1]; me.uv_layers.new().data.foreach_set("uv", q.ravel().astype(np.float32)); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("material_index", np.concatenate(MI)); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); a = me.attributes.new("rp", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", s.v0.astype(np.float32).ravel()); a = me.attributes.new("tip", "FLOAT", "POINT"); a.data.foreach_set("value", np.concatenate(TP).astype(np.float32)); s.me = me; s.root = s.ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(s.ob); s.tail = {}; s.m = {}; s.eye = (0, 0); s.springs(); s.reset()
+        me = bpy.data.meshes.new(name); me.from_pydata(s.v0.tolist(), [], F.tolist()); q = uv[F.ravel()].copy(); q[:, 1] = 1 - q[:, 1]; me.uv_layers.new().data.foreach_set("uv", q.ravel().astype(np.float32)); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("material_index", np.concatenate(MI)); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); a = me.attributes.new("rp", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", s.v0.astype(np.float32).ravel()); a = me.attributes.new("tip", "FLOAT", "POINT"); a.data.foreach_set("value", np.concatenate(TP).astype(np.float32)); s.me = me; s.root = s.ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(s.ob); s.hull(F, np.concatenate(MI), uv, inks); s.tail = {}; s.m = {}; s.eye = (0, 0); s.springs(); s.reset()
+    def hull(s, F, mi, uv, inks):
+        """Ink line: a slightly fatter copy whose far side shows round every silhouette."""
+        s.ink = None; s.px = 2.0
+        if not CEL: return
+        ok = np.array([i < len(inks) and inks[i] is not None for i in range(mi.max() + 1)]); f = F[ok[mi]]; s.iu, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3); k = mi[ok[mi]]; use = [i for i in range(len(ok)) if ok[i]]; me = bpy.data.meshes.new("ink"); me.from_pydata(s.v0[s.iu].tolist(), [], f.tolist()); q = uv[s.iu][f.ravel()].copy(); q[:, 1] = 1 - q[:, 1]; me.uv_layers.new().data.foreach_set("uv", q.ravel().astype(np.float32)); [me.materials.append(inks[i]) for i in use]; me.polygons.foreach_set("material_index", np.array([use.index(i) for i in k])); rp = me.attributes.new("rp", "FLOAT_VECTOR", "POINT"); rp.data.foreach_set("vector", s.v0[s.iu].astype(np.float32).ravel()); tp = me.attributes.new("tip", "FLOAT", "POINT"); a = np.zeros(len(s.v0), np.float32); s.me.attributes["tip"].data.foreach_get("value", a); tp.data.foreach_set("value", a[s.iu]); s.ink = me; o = bpy.data.objects.new("ink", me); o.parent = s.ob; bpy.context.scene.collection.objects.link(o)
     def proportions(s, L):
         """Longer legs, bigger or smaller frame."""
         k, a = L.get("legs", 1.), L.get("frame", 1.); P = {n: np.array(s.rest[n].translation) * a for n in ORDER}; hz = P["LeftUpLeg"][2]; fz = P["LeftFoot"][2]; up = (hz - fz) * (k - 1)
@@ -128,7 +155,7 @@ class Idol(Actor):
         """Mouth opening: rim of the inner mouth nearest the front of the face."""
         t = next(t for t in M["mat"] if kind(t) == "mouth"); i = np.unique(M["f"][t["f"][0]:t["f"][1]]); fi = np.unique(M["f"][M["mat"][0]["f"][0]:M["mat"][0]["f"][1]]); v = bv[fi]; o = next(x for x in M["morph"].values() if x[2] == "Fcl_MTH_A"); up = {a: d[2] for a, d in zip(o[0], o[1])}; m = np.array([up.get(a, 0.) for a in fi]); mid = np.abs(v[:, 0]) < .006; top = v[mid & (v[:, 1] < -.02)]; z = v[(m < m.min() * .8) & mid]; return np.array([0, 0, z[:, 2].max() if len(z) else bv[i][:, 2].mean()])
     def bodymask(s, M, f, keep, bv):
-        nm = np.array(M["names"]); d = nm[M["I"][np.arange(len(M["I"])), M["W"].argmax(1)]]; ok = np.array([any(k in x for k in keep) for x in d]); nz = s.rest["Neck"].translation.z; v = bv; torso = np.array([("Spine" in x or "Shoulder" in x) for x in d]); ok &= ~torso | ((v[:, 2] > nz - s.L.get("collar", .085)) & (np.abs(v[:, 0]) < .062)); return ok[f].all(1)
+        nm = np.array(M["names"]); d = nm[M["I"][np.arange(len(M["I"])), M["W"].argmax(1)]]; ok = np.array([any(k in x for k in keep) for x in d]); nz = s.rest["Neck"].translation.z; v = bv; torso = np.array([("Spine" in x or "Shoulder" in x) for x in d]); ok &= ~torso | ((v[:, 2] > nz - s.L.get("collar", .085)) & (np.abs(v[:, 0]) < .062) | (v[:, 2] > nz - .045) & (np.abs(v[:, 0]) < .13)); return ok[f].all(1)
     def bones(s, M, src):
         """Index of every source bone on our skeleton; extra ones (skirt, sleeves, hair) are added."""
         out = []
@@ -139,6 +166,13 @@ class Idol(Actor):
                 p = M["par"][i]; pn = M["names"][p] if p >= 0 else "Hips"; pn = pn if pn in PAR else (src + ":" + pn if src + ":" + pn in s.bi else "Hips"); s.bi[key] = len(s.B); s.B.append(dict(name=key, par=pn, p=s._map(M["bp"][i], pn if pn in PAR else s.std(pn))))
             out.append(s.bi[key])
         return np.array(out)
+    def catch(s, VV, NN, FF, UU, II, WW, MI, TP, mats, wear):
+        """Bright catch lights on both eyes and stronger brows: without them a look is dead."""
+        M = source(s.L["base"]); bv, _ = s.fit(M, s.L["base"], wear[0][2]); t = next(t for t in M["mat"] if kind(t) == "iris"); i = np.unique(M["f"][t["f"][0]:t["f"][1]]); n0 = sum(map(len, VV)); m = bpy.data.materials.new("catch"); N = Nodes(m); N("ShaderNodeLightPath"); sh = N.last.outputs[1]; o = N("ShaderNodeMixShader", sh, N("ShaderNodeEmission", (1, 1, 1, 1), 1.15), N("ShaderNodeBsdfTransparent")); N.t.links.new(o, N.t.nodes.new("ShaderNodeOutputMaterial").inputs[0]); m.cycles.emission_sampling = "NONE"; mats.append(m); names = {"L": "leftEye", "R": "rightEye"}
+        for sd, k in (("L", 1), ("R", -1)):
+            e = bv[i][bv[i][:, 0] * k > 0]; lo, hi = e.min(0), e.max(0); c = (lo + hi) / 2; rx, rz = (hi - lo)[0] / 2, (hi - lo)[2] / 2; b = s.bi[s.L["base"] + ":" + names[sd]]
+            for dx, dz, q in ((-.34, .36, .27), (.34, -.40, .13)):
+                a = np.linspace(0, 2 * pi, 14, endpoint=False); cx, cz = c[0] + dx * rx, c[2] + dz * rz; near = e[np.argsort((e[:, 0] - cx) ** 2 + (e[:, 2] - cz) ** 2)[:4], 1].min(); v = np.stack([cx + np.cos(a) * rx * q * .8, np.full(14, near - .0012), cz + np.sin(a) * rx * q], -1); v = np.vstack([v, [cx, near - .0012, cz]]); n = len(v); VV.append(v); NN.append(np.tile([0., -1, 0], (n, 1))); FF.append(np.array([(j, (j + 1) % 14, 14) for j in range(14)]) + n0); UU.append(np.zeros((n, 2))); II.append(np.full((n, 4), b)); WW.append(np.tile([1., 0, 0, 0], (n, 1))); MI.append(np.full(14, len(mats) - 1)); TP.append(np.zeros(n)); n0 += n
     def gear(s, L, VV, NN, FF, UU, II, WW, MI, TP, mats, n0, ear):
         """Jewellery: hoops, chains. Each item is a list of links swept as tubes and hung on a bone."""
         for typ, col, a in L.get("gear", ()):
@@ -211,4 +245,9 @@ class Idol(Actor):
         v = s.v0.copy()
         for k, w in s.m.items():
             if k in s.morph: I, d = s.morph[k]; np.add.at(v, I, d * w)
-        t = T - np.einsum("bij,bj->bi", R, s.bp); RW = (R[s.I] * s.W[..., None, None]).sum(1); v = np.einsum("nij,nj->ni", RW, v) + (t[s.I] * s.W[..., None]).sum(1); n = np.einsum("nij,nj->ni", RW, s.n0); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); s.me.vertices.foreach_set("co", v.astype(np.float32).ravel()); s.me.update(); s.me.normals_split_custom_set_from_vertices(n.tolist())
+        t = T - np.einsum("bij,bj->bi", R, s.bp); RW = (R[s.I] * s.W[..., None, None]).sum(1); v = np.einsum("nij,nj->ni", RW, v) + (t[s.I] * s.W[..., None]).sum(1); n = np.einsum("nij,nj->ni", RW, s.n0); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); v = s.after(v) if hasattr(s, "after") else v
+        if s.ink:
+            c = bpy.context.scene.camera; w = .003
+            if c: dist = max(.3, (c.matrix_basis.translation - s.root.location - V((0, 0, s.pos["Head"].z * scale * .8))).length); w = s.px * dist * 36 / c.data.lens / 1920 / scale
+            s.ink.vertices.foreach_set("co", (v + n * w)[s.iu].astype(np.float32).ravel()); s.ink.update()
+        s.me.vertices.foreach_set("co", v.astype(np.float32).ravel()); s.me.update(); s.me.normals_split_custom_set_from_vertices(n.tolist())
