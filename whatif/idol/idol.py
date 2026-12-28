@@ -184,6 +184,11 @@ class Idol(Actor):
         m = {"Fcl_MTH_Fun": max(0, smile), "Fcl_MTH_Sorrow": max(0, -smile), "Fcl_MTH_A": open, "Fcl_MTH_O": O, "Fcl_MTH_E": E, "Fcl_EYE_Close": max(blink, lid), "Fcl_BRW_Surprised": max(0, brow), "Fcl_BRW_Angry": angry, "Fcl_EYE_Angry": angry * .7, "Fcl_BRW_Sorrow": sad, "Fcl_EYE_Sorrow": sad * .7, "Fcl_EYE_Surprised": wide, "Fcl_EYE_Joy": joy, "Fcl_BRW_Joy": joy, "Fcl_MTH_Joy": k.get("laugh", 0)}
         m.update({a: b for a, b in k.items() if a.startswith("Fcl")}); s.m = {a: b for a, b in m.items() if abs(b) > 1e-3}; s.eye = gaze; return s
     def reset(s): super().reset(); s.stretch = {}
+    def fingers(s, q, *a, **k):
+        """Start from an open hand, whatever the clip did."""
+        for n in ORDER:
+            if n.startswith(q + "Hand") and n != q + "Hand": s.g[n] = s.g[q + "Hand"].copy()
+        return super().fingers(q, *a, **k)
     def globals(s, dt):
         nb = len(s.B); R = np.zeros((nb, 3, 3)); T = np.zeros((nb, 3)); sc = np.array(s.root.scale)[0]; Wm = np.array(Euler(s.root.rotation_euler).to_matrix()); W0 = np.array(s.root.location); dy = {i: (d, l, k) for i, d, l, k in s.dyn}; mv = (W0 - s.w0) * .85 if dt is not None and hasattr(s, 'w0') else np.zeros(3); s.w0 = W0
         for i, n in enumerate(ORDER): R[i] = np.array(s.g[n].to_matrix()); T[i] = s.pos[n]

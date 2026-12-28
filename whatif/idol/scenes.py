@@ -16,7 +16,7 @@ def walk():
     def f(t, dt):
         y0 = 2.6 + v * t
         for i, (a, x, y, ph) in enumerate(A):
-            k = v / (a.stride("Walk") / a.clips["Walk"][1]); a.reset(); a.clip("Walk", t * k + ph * a.clips["Walk"][1], speed=1); [a.fingers(q, .10, .0, thumb=-.5) for q in ("Left", "Right")]; w = 2 * pi * (t * k / a.clips["Walk"][1] + ph); a.rot("Spine", 0, 2.2 * sin(w), 0); turn = ez(seg(t, 1.4, 1.8)) * (1 - ez(seg(t, 2.4, 2.8))); a.face_to([0, 26, -24, 6][i] * turn + 3 * sin(t * 2 + i), [-3, 0, 0, 0][i], 3 * sin(w)); a.look(gaze=([0, .35, -.35, 0][i] * turn, 0), smile=[.35, .7, .5, .3][i], angry=[.18, 0, .1, .12][i], open=.25 * turn * (i == 1), blink=bl(t, .5 + i * .23, 1.95 + i * .17)); a.apply(x, y0 - 2 * v * t + y, 0, 0, 1, dt=dt)
+            k = v / (a.stride("Walk") / a.clips["Walk"][1]); a.reset(); a.clip("Walk", t * k + ph * a.clips["Walk"][1], speed=1); [a.fingers(q, .30, .1, thumb=.2) for q in ("Left", "Right")]; w = 2 * pi * (t * k / a.clips["Walk"][1] + ph); a.rot("Spine", 0, 2.2 * sin(w), 0); turn = ez(seg(t, 1.4, 1.8)) * (1 - ez(seg(t, 2.4, 2.8))); a.face_to([0, 26, -24, 6][i] * turn + 3 * sin(t * 2 + i), [-3, 0, 0, 0][i], 3 * sin(w)); a.look(gaze=([0, .35, -.35, 0][i] * turn, 0), smile=[.35, .7, .5, .3][i], angry=[.18, 0, .1, .12][i], open=.25 * turn * (i == 1), blink=bl(t, .5 + i * .23, 1.95 + i * .17)); a.apply(x, y0 - 2 * v * t + y, 0, 0, 1, dt=dt)
         g = t / 3; y1 = 2.6 - v * t; [setattr(o, "location", b + V((0, y1, 0))) for o, b in zip(rig, base)]; cam((lerp(.9, -.35, ez(g)), y1 - lerp(3.9, 2.5, ez(g)), lerp(.55, 1.15, ez(g))), (0, y1 + .2, lerp(1.0, 1.32, ez(g))), lerp(40, 48, g), roll=lerp(-5, 1, ez(g)))
     return f
 def kai():
@@ -38,7 +38,7 @@ def duo():
     stage.concert(); a, b = Idol("ruby"), Idol("leo"); stage.rig((0, 0, 1.45), 1.35)
     def f(t, dt):
         a.stand(t, spread=.10, turn=12); w = sin(pi * seg(t, .30, 1.15)); tw = 40 * sin(2 * pi * seg(t, .30, 1.1)) * (1 - seg(t, .3, 1.1)); hd = a.pos["Head"]; a.arm_to("Left", (.22 + .10 * w, .03 * w, hd.z - .06 + .02 * w), w=w, pole=(1, .2, -.5), palm=(-.3, .8, 0)); a.fingers("Left", .3, .3); z = a.pos["RightUpLeg"].z; a.arm_to("Right", (-.21, -.02, z + .11), pole=(-1, .35, .1), palm=(.6, 0, -.8)); a.fingers("Right", .45, .1); a.face_to(10 + tw, -5 * w, 7); a.look(smile=.65, angry=.15, blink=bl(t, .55, 1.7), gaze=(-.1, 0), lid=.08); a.apply(-.36, 0, 0, 12, 1, dt=dt)
-        b.stand(t, spread=.12, turn=12); z = b.pos["Spine2"].z; b.arm_to("Left", (-.055, -.235, z - .10), pole=(1, .0, -.6), palm=(0, 1, 0)); b.arm_to("Right", (.055, -.29, z - .05), pole=(-1, .0, -.6), palm=(0, 1, 0)); b.fingers("Left", .6); b.fingers("Right", .6); n = 7 * sin(pi * seg(t, .9, 1.25)); b.face_to(-14 * ez(seg(t, .5, .9)), 3 - n, 4); b.look(smile=.4, angry=.1, brow=.4 * ez(seg(t, .85, 1.0)), blink=bl(t, .25, 1.5), gaze=(-.25 * ez(seg(t, .5, .8)) * (1 - ez(seg(t, 1.1, 1.3))), 0)); b.apply(.36, .22, 0, -10, 1, dt=dt); g = t / 2; cam((lerp(-.55, .35, ez(g)), -2.55, 1.42), (0, 0, 1.44), 50, roll=lerp(3, -2, ez(g)), focus=2.5, f=3.5)
+        b.stand(t, spread=.12, turn=12); z = b.pos["Spine2"].z; b.arm_to("Left", (-.055, -.262, z - .10), pole=(1, .0, -.6), palm=(0, 1, 0)); b.arm_to("Right", (.055, -.29, z - .05), pole=(-1, .0, -.6), palm=(0, 1, 0)); b.fingers("Left", .35, 0, 0); b.fingers("Right", .5, 0, 0); n = 7 * sin(pi * seg(t, .9, 1.25)); b.face_to(-14 * ez(seg(t, .5, .9)), 3 - n, 4); b.look(smile=.4, angry=.1, brow=.4 * ez(seg(t, .85, 1.0)), blink=bl(t, .25, 1.5), gaze=(-.25 * ez(seg(t, .5, .8)) * (1 - ez(seg(t, 1.1, 1.3))), 0)); b.apply(.36, .22, 0, -10, 1, dt=dt); g = t / 2; cam((lerp(-.55, .35, ez(g)), -2.55, 1.42), (0, 0, 1.44), 50, roll=lerp(3, -2, ez(g)), focus=2.5, f=3.5)
     return f
 def final():
     stage.concert(); A = [(Idol(n), x, y, yw) for n, x, y, yw in (("mina", -.80, .05, 14), ("kai", -.22, -.15, 4), ("ruby", .42, .02, -8), ("leo", .98, .28, -16))]; stage.rig((0, 0, 1.2), 1.45); S = [Sparks(110, .5, (x, 1.3, .3), c, i, 2.6, 5.2) for i, (x, c) in enumerate(((-1.5, "#FF5FB0"), (0, "#FFD24A"), (1.5, "#3FE0FF")))]
@@ -48,12 +48,12 @@ def final():
             if i == 0: a.arm_to("Left", (.215, -.02, z + .10), w=p, pole=(1, .35, .1), palm=(-.6, 0, -.8)); a.arm_to("Right", (-.30, -.08, hd.z + .28), w=p, pole=(-1, 0, 0), palm=(0, -1, 0)); a.fingers("Right", .05, .6)
             if i == 1: [a.arm_to(q, (k * .085, -.085, z + .10), pole=(k, .30, -.15), palm=(0, 1, 0)) for q, k in (("Left", 1), ("Right", -1))]; a.rot("Head", 0, 0, 0)
             if i == 2: a.arm_to("Right", (-.21, -.02, z + .11), w=p, pole=(-1, .35, .1), palm=(.6, 0, -.8)); a.arm_to("Left", (.24, -.10, hd.z - .02), w=p, pole=(1, 0, -.6), palm=(-.4, .6, 0)); a.fingers("Left", .3, .3)
-            if i == 3: zz = a.pos["Spine2"].z; a.arm_to("Left", (-.055, -.235, zz - .10), w=p, pole=(1, 0, -.6), palm=(0, 1, 0)); a.arm_to("Right", (.055, -.29, zz - .05), w=p, pole=(-1, 0, -.6), palm=(0, 1, 0)); a.fingers("Left", .6); a.fingers("Right", .6)
+            if i == 3: zz = a.pos["Spine2"].z; a.arm_to("Left", (-.055, -.262, zz - .10), w=p, pole=(1, 0, -.6), palm=(0, 1, 0)); a.arm_to("Right", (.055, -.29, zz - .05), w=p, pole=(-1, 0, -.6), palm=(0, 1, 0)); a.fingers("Left", .35, 0, 0); a.fingers("Right", .5, 0, 0)
             a.face_to([8, 0, -6, -4][i], -3, [7, -5, -7, 4][i] * p + 2 * sin(t * 2.4 + i)); a.look(smile=[.8, .5, .7, .5][i], laugh=[.5, 0, .3, 0][i] * p, angry=[0, .3, .1, .15][i], joy=[.0, 0, 0, 0][i], blink=bl(t, .32 + .07 * i, 1.7 + i * .21)); a.apply(x, y, 0, yw * p, 1, dt=dt)
         [q(t) for q in S]; g = t / 3; cam((lerp(-1.0, .55, ez(g)), lerp(-5.2, -4.4, over(t * .9)), lerp(.75, 1.1, ez(g))), (.08, 0, 1.08), 47, roll=lerp(-4, 0, ez(g)))
     return f
 SHOTS = [("walk", 3.0, walk), ("kai", 2.0, kai), ("mina", 2.5, mina), ("duo", 2.0, duo), ("final", 3.0, final)]
-def setup(name, res=(1600, 900), spp=7): stage.reset(res, spp); r = bpy.context.scene.render; r.threads_mode = "FIXED"; r.threads = 1; f = dict((n, g) for n, _, g in SHOTS)[name](); return f
+def setup(name, res=(1600, 900), spp=7): idol._img.clear(); stage.reset(res, spp); r = bpy.context.scene.render; r.threads_mode = "FIXED"; r.threads = 1; f = dict((n, g) for n, _, g in SHOTS)[name](); return f
 def settle(f, t0=0.): [f(t0, None if i == 0 else 1) for i in range(14)]
 if __name__ == "__main__":
     a = sys.argv
