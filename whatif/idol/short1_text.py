@@ -1,6 +1,6 @@
-"""Burn captions: one short phrase at a time, the spoken word lit. python short1_text.py frames_in frames_out [first last]"""
+"""Burn captions: one short phrase at a time, the spoken word lit. python short1_text.py frames_in frames_out [first last]; SHORT=short2 for the second short"""
 import sys, os, numpy as np; a = sys.argv[1:]; from PIL import Image, ImageDraw, ImageFont, ImageFilter
-H = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(H, "short1.py")).read().split("\nimport idol, cast")[0]; sys.argv = ["x", "none"]; ns = dict(__name__="plan", __file__=os.path.join(H, "short1.py")); exec(src, ns)
+H = os.path.dirname(os.path.abspath(__file__)); NAME = os.environ.get("SHORT", "short1") + ".py"; src = open(os.path.join(H, NAME)).read().split("\nimport idol, cast")[0]; sys.argv = ["x", "none"]; ns = dict(__name__="plan", __file__=os.path.join(H, NAME)); exec(src, ns)
 F = lambda s: ImageFont.truetype(os.path.join(H, "../../assets/fonts/Montserrat-Black.otf"), s); COL = dict(n="#FFFFFF", kai="#FFD23F", mina="#FF8CCB", leo="#5CF0E2", ruby="#8CF0AE", mom="#C9B8FF"); Y = dict(sorry=1300, alone=1330, why=1370, truth=1370, gym=1400, mom=1545, sing=1530)
 def chunks(ln):
     w = ns["LINES"][ln][1].split(); x = np.abs(ns["voice"](ln)); d = ns["D_"][ln]; e = np.convolve(x, np.ones(1200) / 1200, "same"); c = np.cumsum(np.where(e > .012, 1., .15)); c /= c[-1]; L = np.array([len(q) + 1.5 + 2 * (q[-1] in ".?!,") for q in w], float); b = np.concatenate([[0], np.cumsum(L) / L.sum()]); T = np.interp(b, c, np.arange(len(x)) / ns["SR"]); out = []; cur = []
@@ -14,7 +14,8 @@ for sh, dur, l in ns["SH"]:
     end = ns["START"][sh] + dur  # a caption never runs into the next shot
     for ln, t in l:
         c = chunks(ln)
-        for i, q in enumerate(c): t0 = ns["START"][sh] + t; EV.append((t0 + q[0][1], min(end, t0 + (c[i + 1][0][1] if i + 1 < len(c) else q[-1][2] + .22)), q, t0, COL[ns["LINES"][ln][0]], Y.get(sh, 1400)))
+        for i, q in enumerate(c): t0 = ns["START"][sh] + t; EV.append((t0 + q[0][1], min(end, t0 + (c[i + 1][0][1] if i + 1 < len(c) else q[-1][2] + .22)), q, t0, COL[ns["LINES"][ln][0]], ns.get("CAP", Y).get(sh, 1400)))
+EV.sort(key=lambda e: e[0]); EV = [(e[0], min([e[1]] + [q[0] for q in EV[i + 1:i + 2]])) + e[2:] for i, e in enumerate(EV)] # one phrase on screen at a time
 def draw(im, t):
     for t0, t1, q, base, col, y in EV:
         if not t0 <= t < t1: continue
