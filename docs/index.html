@@ -1,111 +1,106 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<title>Вокальная студия</title>
-<meta name="claude:search" content="Тренажёр вокала на русском: слушает микрофон, рисует высоту голоса поверх нужных нот и ставит оценку. Человек проходит ежедневный урок, измеряет свой диапазон, тренирует низкие и высокие ноты, фальцет, вибрато и мелизмы, разбирает стили поп-певцов и спрашивает ИИ-преподавателя. Красная сцена с бегущими нотами, похоже на караоке и vocal pitch trainer.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вокал</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Вокал"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#b30d29">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0509);--ink:light-dark(#26060c,#ffeef0);--soft:light-dark(#ffe6e9,#36101a);--mute:light-dark(#7a4650,#d3a0a9);--line:light-dark(#f0c3ca,#5a1f2c);--red:#b30d29;--deep:#7d061a;--sun:#ffe04d;--act:light-dark(#b30d29,#ffe04d);--on:light-dark(#fff,#26060c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Unbounded,"Golos Text",sans-serif;line-height:1.12;margin:0;text-wrap:balance}
-h1{font-size:clamp(20px,3vw,28px);font-weight:700}h2{font-size:clamp(23px,3.4vw,34px)}h3{font-size:17px;font-weight:500}
-p{margin:0;max-width:68ch}ul,ol{margin:0;padding-left:1.3em;max-width:68ch}
-.band{padding:clamp(24px,4vw,52px) max(16px,calc((100vw - 1200px)/2))}
-.stack{display:grid;gap:18px;align-content:start}
-header{background:var(--deep);color:#fff;padding:12px max(16px,calc((100vw - 1200px)/2));display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{background:none;color:#ffd5db;border:0;padding:0 14px}nav button[aria-current=true]{background:#fff;color:#7d061a}
-button,select,input,textarea{font:inherit;color:inherit}
-button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;padding:8px 16px;font-weight:500;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #3aa0ff;outline-offset:2px}
+:root{color-scheme:light dark;--bg:#fff;--ink:#26060c;--soft:#ffe6e9;--mute:#7a4650;--line:#f0c3ca;--red:#b30d29;--deep:#7d061a;--sun:#ffe04d;--act:#b30d29;--on:#fff;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--tab:calc(58px + var(--b))}
+@media(prefers-color-scheme:dark){:root{--bg:#1c0509;--ink:#ffeef0;--soft:#36101a;--mute:#d3a0a9;--line:#5a1f2c;--act:#ffe04d;--on:#26060c}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--red);-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--ink);font:17px/1.5 "Golos Text",-apple-system,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
+button,nav,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{min-height:100dvh;padding-bottom:var(--tab)}
+h1,h2,h3{font-family:Unbounded,"Golos Text",sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:23px}h3{font-size:16px;font-weight:500}
+p{margin:0}ul,ol{margin:0;padding-left:1.3em}
+.hero{background:var(--red);color:#fff;padding:calc(var(--t) + 22px) 18px 24px}
+.band{padding:26px 18px}.stack{display:grid;gap:16px;align-content:start}.soft{background:var(--soft)}.mute{color:var(--mute)}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:transparent;padding:9px 16px;font-weight:500}
+button:active{opacity:.65}:focus-visible{outline:3px solid #3aa0ff;outline-offset:2px}
 .go{background:var(--act);color:var(--on);border-color:transparent;font-weight:600}
-#stage{background:var(--red);color:#fff;padding:18px max(16px,calc((100vw - 1200px)/2)) 22px}
-#stage button{border-color:#ffffff70}#stage .go{background:var(--sun);color:#26060c;border-color:transparent;font-size:18px;padding:8px 28px}
-.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
-#now{font:700 clamp(26px,5vw,44px)/1 Unbounded,sans-serif;min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
-#now:empty{display:none}#hint{min-height:1.5em;font-weight:500}
-canvas{display:block;width:100%;height:clamp(230px,42vh,400px);background:var(--deep);border-radius:14px;margin:12px 0}
+.hero .go,#stage .go{background:var(--sun);color:#26060c;font-size:18px;min-height:56px;width:100%}
+#tabs{position:fixed;inset:auto 0 0;z-index:5;height:var(--tab);padding-bottom:var(--b);background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:auto}
+#tabs button{border:0;border-radius:0;padding:6px 0 0;font-size:13px;line-height:1.2;color:var(--mute)}#tabs button[aria-current=true]{color:var(--act);font-weight:600}
+#tabs svg{display:block;margin:0 auto 3px;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sing{padding-bottom:var(--b)}
+#stage{background:var(--red);color:#fff;height:100dvh;padding:calc(var(--t) + 8px) 16px calc(var(--b) + 14px);display:flex;flex-direction:column;gap:10px}
+#stage button{border-color:#ffffff70}#stage .bar{display:flex;justify-content:space-between;align-items:center;min-height:48px}
+#back{border:0;padding:0 12px 0 0;font-size:17px}
+#now{font:700 34px/1 Unbounded,sans-serif}
+#hint{min-height:3em;font-size:18px;font-weight:500}
+canvas{display:block;flex:1;width:100%;height:0;min-height:150px;background:var(--deep);border-radius:18px}
+.ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ctl button{padding:6px}.ctl button[aria-pressed=true]{background:#fff;color:#7d061a}
+#res{background:var(--sun);color:#26060c}#res .sc{font:700 76px/1 Unbounded,sans-serif}#res button{border-color:#26060c60}#res audio{width:100%}
+#res .go{background:#26060c;color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row label{display:flex;gap:8px;align-items:center;min-height:44px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun)}
-#res{background:var(--sun);color:#26060c}#res .sc{font:700 clamp(44px,8vw,76px)/1 Unbounded,sans-serif}
-#res .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 32px;align-items:center}
-#res button{border-color:#26060c60}#res audio{width:100%;max-width:420px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
-.list{list-style:none;padding:0;max-width:none;border-top:1px solid var(--line)}
-.list li{border-bottom:1px solid var(--line)}
-.list button{width:100%;border:0;border-radius:0;display:flex;gap:12px;align-items:center;text-align:left;padding:11px 4px}
-.list button:hover{background:var(--soft)}.list button[aria-pressed=true]{background:var(--soft);font-weight:600}
+.list{list-style:none;padding:0;border-top:1px solid var(--line)}.list li{border-bottom:1px solid var(--line)}
+.list button{width:100%;border:0;border-radius:0;display:flex;gap:12px;align-items:center;text-align:left;padding:13px 2px}
 .list span{flex:1}.list small{font-size:14px;color:var(--mute);flex:none}
-.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--act);flex:none}.dot.ok{background:var(--act)}
-.lib{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px}
-.soft{background:var(--soft)}
-.mute{color:var(--mute)}
-select,input[type=text],textarea{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;font-size:16px}
-#keys{display:flex;height:120px;gap:1px;overflow-x:auto}#keys i{flex:1 0 9px;background:var(--soft);border-radius:0 0 4px 4px;border:1px solid var(--line)}
-#keys i.b{height:62%;background:var(--ink)}#keys i.in{background:var(--red);border-color:var(--red)}#keys i.b.in{background:var(--deep)}#keys i.cur{background:var(--sun)}
-.big{font:700 clamp(28px,5vw,48px)/1.05 Unbounded,sans-serif}
-.nums{display:flex;flex-wrap:wrap;gap:20px 48px}.nums b{display:block;font:700 34px/1.1 Unbounded,sans-serif}
-.bars{display:flex;align-items:end;gap:3px;height:130px;border-bottom:1px solid var(--line)}.bars i{flex:1;max-width:28px;background:var(--act);border-radius:3px 3px 0 0;min-height:2px}
-.art{padding-block:clamp(28px,4vw,56px)}.art:nth-child(2){background:var(--red);color:#fff}.art:nth-child(2) button{border-color:#fff8}
-.art h2{margin-bottom:12px}
-#log{display:grid;gap:14px}
-.msg{white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch;padding:12px 16px;border-radius:14px;background:var(--soft)}
-.msg.u{justify-self:end;background:var(--red);color:#fff}
-.msg button{display:block;margin-top:8px}
-#ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}#ask textarea{resize:vertical;width:100%}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--act);flex:none}.dot.ok{background:var(--act)}
+select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;min-height:48px;font-size:17px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair label{display:grid;gap:4px}
+#keys{display:flex;height:110px;gap:1px}#keys i{flex:1;background:var(--soft);border-radius:0 0 3px 3px}
+#keys i.b{height:62%;background:var(--ink)}#keys i.in{background:var(--red)}#keys i.b.in{background:var(--deep)}#keys i.cur,#keys i.b.cur{background:#ffb700}
+.big{font:700 28px/1.15 Unbounded,sans-serif;min-height:1.15em}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:14px}.nums b{display:block;font:700 30px/1.1 Unbounded,sans-serif}
+.bars{display:flex;align-items:end;gap:3px;height:120px;border-bottom:1px solid var(--line)}.bars i{flex:1;max-width:26px;background:var(--act);border-radius:3px 3px 0 0;min-height:2px}
+details{border-bottom:1px solid var(--line)}summary{padding:14px 0;font-weight:500;min-height:48px}details p{padding-bottom:16px}
+#inst{background:var(--sun);color:#26060c}
 [hidden]{display:none!important}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}#res .in{grid-template-columns:minmax(0,1fr)}
-nav{width:100%;display:grid;grid-template-columns:repeat(4,auto)}nav button{padding:0 4px;font-size:14px}}
 </style></head><body>
-<header><h1>Вокальная студия</h1><nav id="nav">
-<button data-v="lesson">Урок</button><button data-v="voice">Мой голос</button><button data-v="styles">Стили</button><button data-v="teacher">Учитель</button></nav></header>
-
 <main id="lesson">
-<section id="stage">
- <div class="top"><div><h2 id="exn"></h2><p id="hint" aria-live="polite"></p></div><div id="now"></div></div>
- <canvas id="cv" role="img" aria-label="Дорожка нот: полосы показывают, что петь, линия показывает твой голос"></canvas>
- <div class="row"><button class="go" id="play">Начать</button>
- <button id="dn">Ниже</button><button id="up">Выше</button>
- <label for="slow"><input type="checkbox" id="slow">Медленнее</label>
- <label for="guide"><input type="checkbox" id="guide">Подсказка, пока пою (нужны наушники)</label></div>
-</section>
-<section id="res" class="band" hidden><div class="in"><div class="sc" id="score"></div><div class="stack">
- <p id="verdict"></p><audio id="aud" controls></audio>
- <div class="row"><button id="again">Ещё раз</button><button id="next">Дальше по уроку</button><button id="review">Разобрать с учителем</button></div></div></div></section>
-<section class="band two">
- <div class="stack"><div class="top"><h2>Урок на сегодня</h2><select id="lvl" aria-label="Этап программы"></select></div><p id="goal" class="mute"></p><ul class="list" id="plan"></ul></div>
- <div class="stack" id="how"></div>
-</section>
-<section class="band soft stack"><h2>Все упражнения</h2><div class="lib" id="lib"></div></section>
+<section class="hero stack"><h1 id="hi1">Урок на сегодня</h1><p id="goal"></p><button class="go" id="cont"></button></section>
+<section class="band stack" id="inst" hidden><h2>Поставь на экран «Домой»</h2><p>В Safari нажми «Поделиться», потом «На экран “Домой”» и «Добавить». Дальше открывай приложение по иконке: результаты хранятся именно там.</p></section>
+<section class="band stack"><ul class="list" id="plan"></ul><label for="lvl" class="mute">Этап программы</label><select id="lvl"></select></section>
+<section class="band soft stack"><h2>Все упражнения</h2><div class="stack" id="lib"></div></section>
 <section class="band stack"><h2>Береги голос</h2>
 <p>Высокие ноты берутся не силой, а лёгкостью. Больно, першит или голос охрип: остановись и помолчи. Занимайся 20–30 минут в день, пей воду, пой не громче обычной речи, пока нота не станет удобной. Если хрипота держится больше двух-трёх недель, сходи к ЛОРу или фониатру.</p></section>
 </main>
 
+<main id="sing" hidden>
+<section id="stage">
+ <div class="bar"><button id="back">‹ Урок</button><div id="now"></div></div>
+ <h2 id="exn"></h2><p id="hint" aria-live="polite"></p>
+ <canvas id="cv" role="img" aria-label="Дорожка нот: полосы показывают, что петь, линия показывает твой голос"></canvas>
+ <div class="ctl" id="ctl"><button id="dn">Ниже</button><button id="up">Выше</button><button id="slow" aria-pressed="false">Медленно</button></div>
+ <button class="go" id="play">Начать</button>
+</section>
+<section id="res" class="band stack" hidden><div class="sc" id="score"></div><p id="verdict"></p><audio id="aud" controls></audio>
+ <button class="go" id="next">Дальше по уроку</button><div class="row"><button id="again">Ещё раз</button><button id="review">Спросить учителя</button></div></section>
+<section class="band stack" id="how"></section>
+</main>
+
 <main id="voice" hidden>
-<section class="band stack"><h2>Твой диапазон</h2>
-<div class="big" id="rng"></div>
-<div id="keys" aria-hidden="true"></div>
+<section class="hero stack"><h1>Мой голос</h1><div class="big" id="rng"></div></section>
+<section class="band stack"><div id="keys" aria-hidden="true"></div>
 <p id="rtxt">Нажми «Измерить», тяни «а» и медленно сползай вниз до самой низкой удобной ноты, потом вверх до самой высокой, можно фальцетом. Нота засчитывается, если удержать её полсекунды.</p>
-<div class="row"><button class="go" id="meas">Измерить</button><button id="mcancel" hidden>Отменить</button>
-<label for="lo">Низ <select id="lo"></select></label><label for="hi">Верх <select id="hi"></select></label></div>
-<p class="mute">Упражнения сами подстраиваются под эти ноты. Если замер ошибся, поправь вручную.</p></section>
+<button class="go" id="meas">Измерить</button><button id="mcancel" hidden>Отменить</button>
+<div class="pair"><label for="lo">Низ <select id="lo"></select></label><label for="hi">Верх <select id="hi"></select></label></div>
+<p class="mute">Упражнения подстраиваются под эти ноты. Если замер ошибся, поправь вручную.</p></section>
 <section class="band soft stack"><h2>Прогресс</h2><div class="nums" id="nums"></div><div id="hist" class="stack"></div></section>
 </main>
 
 <main id="styles" hidden></main>
 
-<main id="teacher" hidden><section class="band stack">
-<h2>Учитель по вокалу</h2>
-<p class="mute">ИИ-преподаватель на Claude. Он видит твой диапазон, оценки и ошибки по нотам, но сам звук не слышит. Поэтому описывай ощущения: где напрягается, что срывается.</p>
-<div id="log" aria-live="polite"></div>
-<p id="tmsg" role="status"></p>
-<div class="row" id="quick"></div>
-<form id="ask"><textarea id="q" rows="2" maxlength="2000" aria-label="Вопрос учителю" placeholder="Например: на верхних нотах сжимается горло"></textarea><button class="go" id="send">Спросить</button></form>
-</section></main>
+<main id="teacher" hidden>
+<section class="hero stack"><h1>Учитель</h1><p>Задай вопрос, и он откроется в Claude вместе с твоим диапазоном и оценками. Там останется нажать «Отправить».</p></section>
+<section class="band stack"><div class="row" id="quick"></div>
+<textarea id="q" rows="3" maxlength="600" aria-label="Вопрос учителю" placeholder="Например: на верхних нотах сжимается горло"></textarea><button class="go" id="send">Спросить в Claude</button><button id="copy">Скопировать вопрос с данными</button><p id="tmsg" role="status" class="mute"></p></section>
+<section class="band soft stack"><h2>Быстрая помощь</h2><p class="mute">Работает без интернета.</p><div id="faq"></div></section>
+</main>
+
+<nav id="tabs">
+<button data-v="lesson"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Урок</button>
+<button data-v="voice"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Голос</button>
+<button data-v="styles"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/></svg>Стили</button>
+<button data-v="teacher"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H10l-5 4v-4H4z"/></svg>Учитель</button></nav>
 
 <script>
 /* Определение высоты: алгоритм YIN. buf — звук, sr — частота. Возвращает {f, c} или null */
@@ -145,7 +140,7 @@ const EX=[
 {id:'fals',g:'Высокие ноты',n:'Фальцет сверху вниз',s:'ху',p:[[12,2],[7,1],[4,1],[0,2]],b:.5,z:'high',r:5,w:'Лёгкий головной звук, основа верхних нот в R&B.',h:['Скажи «ху», как сова: легко и с воздухом.','Возьми верхнюю ноту сразу фальцетом.','Спускайся, как можно дольше не меняя режим.'],a:'Не тащи грудной голос наверх.'},
 {id:'flip',g:'Высокие ноты',n:'Сирена на октаву',s:'у',p:[[0,4,12],[12,4,0]],b:.5,z:'high',r:4,w:'Сглаживает переход между грудным и головным голосом.',h:['Начни негромко и сразу лёгким звуком.','В месте слома становись тише, а не громче.','Пройди его медленно, даже если голос щёлкнет.'],a:'Щелчок в голосе не ошибка. Ошибка пытаться его задавить.'},
 {id:'vib',g:'Вибрато',n:'Нота с вибрато',s:'а',p:[[0,7]],b:.9,z:'mid',r:3,tol:110,vib:1,w:'Естественное вибрато рождается из опоры и свободной гортани.',h:['Две секунды держи прямой звук.','Потом отпусти: представь, что голос качается на волне.','Начни с медленных качаний, постепенно ускоряй.'],a:'Не тряси животом или челюстью.'},
-{id:'jk1',g:'Стиль',n:'Мелизм по пентатонике',s:'о',p:[[12,1],[10,1],[7,1],[5,1],[3,1],[0,3]],b:.27,z:'mid',r:5,w:'Быстрый пробег, где каждая нота слышна отдельно. Приём современного поп-вокала и R&B.',h:['Сначала включи «Медленнее» и выучи ноты.','Каждую ноту обозначь лёгким толчком дыхания.','Ускоряйся, когда выходит 80 и выше.'],a:'Не размазывай ноты в скольжение.'},
+{id:'jk1',g:'Стиль',n:'Мелизм по пентатонике',s:'о',p:[[12,1],[10,1],[7,1],[5,1],[3,1],[0,3]],b:.27,z:'mid',r:5,w:'Быстрый пробег, где каждая нота слышна отдельно. Приём современного поп-вокала и R&B.',h:['Сначала включи «Медленно» и выучи ноты.','Каждую ноту обозначь лёгким толчком дыхания.','Ускоряйся, когда выходит 80 и выше.'],a:'Не размазывай ноты в скольжение.'},
 {id:'jk2',g:'Стиль',n:'Тихая фраза с воздухом',s:'ха',p:[[7,1.5],[5,.75],[7,.75],[9,1.5],[7,1],[4,2.5]],b:.55,z:'mid',r:4,w:'Интимный мягкий тон: воздух есть, а нота остаётся точной.',h:['Начни каждую ноту с лёгкого «х».','Пой так, будто человек в метре от тебя.','Держи одинаково тёплый тон на всей фразе.'],a:'Лишний воздух быстро сушит связки: не больше пяти минут.'},
 {id:'wk1',g:'Стиль',n:'Минорная линия фальцетом',s:'у',p:[[7,1],[8,1],[7,1],[5,1],[3,1],[5,1],[3,1],[0,3]],b:.42,z:'high',r:4,w:'Тёмная минорная мелодия лёгким голосом: контраст, на котором строится ночной R&B.',h:['Пой связно, без пауз между нотами.','Полутон в начале делай узким и точным.','Последнюю ноту отпусти с лёгким вибрато.'],a:'Не усиливай звук к концу фразы.'},
 {id:'wk2',g:'Стиль',n:'Скольжения между нотами',s:'о',p:[[7,1],[7,1,12],[12,1.5],[12,1,10],[10,1],[10,1,7],[7,2.5]],b:.45,z:'high',r:4,w:'Плавные подъезды превращают простую мелодию в чувственную.',h:['Приди в ноту, постой и только потом скользи.','Скольжение короткое и под контролем.','Все ноты пой на одном выдохе.'],a:'Не подъезжай к каждой ноте подряд, оставляй приём для важных слов.'},
@@ -162,17 +157,11 @@ const ART=[
 {n:'Майкл Джексон',t:'Ритм превыше всего: острые согласные, вскрики, «икота» и огромный высокий диапазон. Его педагог Сет Риггс учил петь на спокойной гортани, как в речи.',l:['Как дыхание и щелчки работают вместе с барабанами.','Как мягкий тон в балладе сменяется ярким миксом.','Как короткие ноты оставляют место паузам.'],s:'Billie Jean, Human Nature, Man in the Mirror',e:['mj1','mj2','high1','high2']}];
 
 /* ---------- данные ---------- */
-const KEY='vocal1';let S={v:1,range:null,log:[],chat:[],lvl:-1},UI={v:'lesson',ex:'breath',draft:''};
+const KEY='vocal1';let S={v:1,range:null,log:[],lvl:-1},UI={v:'lesson',ex:'breath',draft:''};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')};UI={...UI,...JSON.parse(localStorage.getItem(KEY+'ui')||'{}')}}catch{}
 if(!X[UI.ex])UI.ex='breath';
-const union=(a,b,n)=>[...new Map([...(a||[]),...(b||[])].map(x=>[x.t,x])).values()].sort((p,q)=>p.t-q.t).slice(-n);
-const merge=(a,b)=>({v:1,range:(b.range?.t||0)>(a.range?.t||0)?b.range:a.range,lvl:(b.lt||0)>(a.lt||0)?b.lvl:a.lvl,lt:Math.max(a.lt||0,b.lt||0),log:union(a.log,b.log,400),chat:union(a.chat,b.chat,40)});
-let ref=null,busy=false,dirty=false,tm;
 const keepUI=()=>{try{localStorage.setItem(KEY+'ui',JSON.stringify(UI))}catch{}};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}dirty=true;clearTimeout(tm);tm=setTimeout(push,800)}
-async function push(){if(!ref||busy||!dirty)return;busy=true;dirty=false;
- try{const s=await ref.get();if(!s.exists&&s.metadata?.fromCache)throw 0;if(s.exists)S=merge(S,JSON.parse(s.data().json));await ref.set({json:JSON.stringify(S)})}
- catch{dirty=true;clearTimeout(tm);tm=setTimeout(push,20000)}busy=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const days=()=>new Set(S.log.map(x=>day(x.t))).size;
 const streak=()=>{const h=new Set(S.log.map(x=>day(x.t))),d=new Date();if(!h.has(day(d)))d.setDate(d.getDate()-1);let n=0;while(h.has(day(d))){n++;d.setDate(d.getDate()-1)}return n};
@@ -191,17 +180,22 @@ async function audio(){
  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
  mic=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=4096;buf=new Float32Array(4096);mic.connect(an);
 }
-function release(){stream?.getTracks().forEach(t=>t.stop());mic?.disconnect();stream=null}
-const micErr=e=>e?.name==='NotFoundError'?'Микрофон не найден. Подключи его и попробуй снова.':'Нет доступа к микрофону. Разреши его в браузере и нажми ещё раз. В мобильном приложении Claude микрофон для страниц не работает: открой ссылку в Safari или Chrome.';
+function release(){stream?.getTracks().forEach(t=>t.stop());mic?.disconnect();stream=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}awake(false)}
+let lock=null;async function awake(on){try{if(on)lock??=await navigator.wakeLock?.request('screen');else{const l=lock;lock=null;await l?.release()}}catch{lock=null}}
+/* голос инструктора: системный, работает без интернета */
+const canTalk='speechSynthesis'in window;
+function talk(x){if(!canTalk)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x),v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ru'));u.lang='ru-RU';if(v[0])u.voice=v.find(z=>/enhanced|premium|улучш/i.test(z.name))||v[0];u.rate=.98;speechSynthesis.speak(u)}
+const hush=()=>{if(canTalk)speechSynthesis.cancel()};
+const micErr=e=>e?.name==='NotFoundError'?'Микрофон не найден. Подключи его и попробуй снова.':'Нет доступа к микрофону. Закрой приложение, открой снова и нажми «Разрешить». Если вопрос не появляется: Настройки айфона, Safari, Микрофон.';
 function hear(){an.getFloatTimeDomainData(buf);let e=0;for(let i=2048;i<4096;i++)e+=buf[i]*buf[i];const p=detect(buf,ac.sampleRate);return{m:p?midi(p.f):null,r:Math.sqrt(e/2048)}}
 function tone(n,at,v){const g=ac.createGain(),t=at+n.t,e=t+n.d;g.connect(out);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(v*.45,Math.min(e-.03,t+.6)>t+.02?Math.min(e-.03,t+.6):t+.03);g.gain.setValueAtTime(v*.45,Math.max(e-.03,t+.031));g.gain.linearRampToValueAtTime(0,e+.06);
  for(const[k,a]of[[1,1],[2,.35],[3,.12]]){const o=ac.createOscillator(),q=ac.createGain();q.gain.value=a;o.type=k==1?'triangle':'sine';o.frequency.setValueAtTime(hz(n.m)*k,t);if(n.m2!==n.m)o.frequency.exponentialRampToValueAtTime(hz(n.m2)*k,e);o.connect(q).connect(g);o.start(t);o.stop(e+.1)}}
 
 /* ---------- упражнение ---------- */
-let cur=X[UI.ex],shift=0,TL,run=null,trace=[];
+let slow=false,cur=X[UI.ex],shift=0,TL,run=null,trace=[];
 function build(){
- const e=cur,k=$('slow').checked?1.5:1;let t=1,notes=[],marks=[];
+ const e=cur,k=slow?1.5:1;let t=1,notes=[],marks=[];
  if(e.hiss){for(const h of e.hiss){marks.push([t,'Вдох через нос, живот расширяется']);t+=4;marks.push([t,'Задержка']);t+=1.5;marks.push([t,'Тяни ровное «ссс»']);notes.push({t,d:h,hiss:1,g:1});t+=h;marks.push([t,'Отдохни']);t+=2.5}return TL={notes,marks,end:t}}
  const {lo,hi}=range(),all=e.p.flatMap(x=>[x[0],x[2]??x[0]]),M=Math.max(...all);
  const r=Math.max(2,Math.min(e.r,hi-lo-M+1)),dir=e.z=='low'?-1:1;
@@ -217,7 +211,7 @@ function draw(t){
  const w=cv.clientWidth,h=cv.clientHeight,q=devicePixelRatio||1;if(!w)return;
  if(cv.width!=Math.round(w*q)||cv.height!=Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
  cx.setTransform(q,0,0,q,0,0);cx.clearRect(0,0,w,h);
- const x0=w*.28,sp=w/(w<600?6:9),X_=s=>x0+(s-t)*sp;cx.font='500 14px "Golos Text",sans-serif';cx.textBaseline='middle';
+ const x0=w*.28,sp=w/5.5,X_=s=>x0+(s-t)*sp;cx.font='500 14px "Golos Text",sans-serif';cx.textBaseline='middle';
  if(cur.hiss){for(const n of TL.notes){cx.fillStyle='#e0506a';cx.beginPath();cx.roundRect(X_(n.t),h*.3,n.d*sp-4,h*.4,12);cx.fill();cx.fillStyle='#fff';if(X_(n.t)<w)cx.fillText(n.d+' сек',Math.max(X_(n.t)+12,12),h*.22)}
   cx.fillStyle='#ffe04d';for(const p of trace){const y=Math.min(h*.38,Math.sqrt(p.r)*h*.9);cx.fillRect(X_(p.t),h/2-y/2,3,Math.max(2,y))}
  }else{
@@ -232,14 +226,14 @@ function draw(t){
 }
 function setHint(s){if($('hint').textContent!==s)$('hint').textContent=s}
 async function start(){
- if(run)return stop();if(starting)return;starting=true;stopMeas();stopTalk();$('aud').pause();
+ if(run)return stop();if(starting)return;starting=true;stopMeas();hush();$('aud').pause();
  try{await audio()}catch(e){setHint(micErr(e));starting=false;return}
- starting=false;if(UI.v!=='lesson'){release();return}
- build();trace=[];$('res').hidden=true;out=ac.createGain();out.connect(ac.destination);
+ starting=false;if(UI.v!=='sing'){release();return}
+ awake(true);build();trace=[];$('res').hidden=true;out=ac.createGain();out.connect(ac.destination);
  const t0=ac.currentTime+.15;run={t0,rec:null};const me=run;
- if(!cur.hiss)for(const n of TL.notes)if(!n.g||$('guide').checked)tone(n,t0,n.g?.12:.3);
+ if(!cur.hiss)for(const n of TL.notes)if(!n.g)tone(n,t0,.3);
  try{const ch=[],rec=new MediaRecorder(stream);rec.ondataavailable=e=>e.data.size&&ch.push(e.data);rec.onstop=()=>{if(!me.ok)return;URL.revokeObjectURL($('aud').src);$('aud').src=URL.createObjectURL(new Blob(ch,{type:rec.mimeType}));$('aud').hidden=false};rec.start();run.rec=rec}catch{$('aud').hidden=true}
- $('play').textContent='Стоп';$('stage').scrollIntoView({block:'start'});requestAnimationFrame(tick)
+ $('play').textContent='Стоп';scrollTo(0,0);requestAnimationFrame(tick)
 }
 let starting=false;
 function stop(ok){if(!run)return;const r=run;run=null;r.ok=ok;try{r.rec?.stop()}catch{}out.disconnect();setTimeout(()=>{if(!run&&!meas&&!starting)release()},200);$('play').textContent='Начать';$('now').textContent='';if(ok)finish();else{trace=[];build();show()}}
@@ -271,26 +265,28 @@ function finish(){
   const bad=N.filter(n=>n.hit<.5).map(n=>Math.max(n.m,n.m2)),top=[...new Set(bad)].sort((a,b)=>a-b);if(top.length){r.bad=top.slice(-6);say.push('Труднее всего: '+(top.length>4?'от '+nm(top[0])+' до '+nm(top.at(-1)):top.map(nm).join(', '))+'.')}
   if(cov<.7)say.push('Часть нот не допета: бери вдох раньше.');
   if(cur.vib){const v=N.reduce((a,n)=>a+(n.vr||0),0)/N.length;r.vib=+v.toFixed(1);say.push(v<2?'Вибрато пока не слышно, звук прямой.':'Вибрато примерно '+r.vib.toString().replace('.',',')+' качаний в секунду. Обычно красиво звучит 5–7.')}
-  say.push(s>=85?'Можно усложнять: быстрее или на полтона выше.':s>=60?'Хорошая база. Повтори ещё два раза.':'Включи «Медленнее» и сначала просто послушай образец.')}
+  say.push(s>=85?'Можно усложнять: быстрее или на полтона выше.':s>=60?'Хорошая база. Повтори ещё два раза.':'Включи «Медленно» и сначала просто послушай образец.')}
  if(cov>=.25){S.log.push(r);S.log=S.log.slice(-400);save()}
- $('score').textContent=s;$('verdict').textContent=say.join(' ');$('review').hidden=cov<.25;$('res').hidden=false;setHint('Готово. Послушай свою запись ниже.');renderLesson();draw(TL.end);$('res').scrollIntoView({block:'nearest'})
+ $('score').textContent=s;$('verdict').textContent=say.join(' ');$('review').hidden=cov<.25;$('res').hidden=false;setHint('Готово, результат ниже.');draw(TL.end);$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'end'})
 }
 function show(){
  $('exn').textContent=cur.n;setHint(cur.hiss?'Нажми «Начать»: вдох, задержка, ровный выдох':'Сначала звучит образец, потом поёшь ты на «'+cur.s+'»');
- $('dn').hidden=$('up').hidden=$('slow').parentNode.hidden=$('guide').parentNode.hidden=!!cur.hiss;
- $('how').innerHTML='<h2>Как делать</h2><p>'+cur.w+'</p><ol>'+cur.h.map(x=>'<li>'+x+'</li>').join('')+'</ol><p><b>Частая ошибка.</b> '+cur.a+'</p>';draw(0)}
-function pick(id){if(run)stop();cur=X[id];shift=0;UI.ex=id;keepUI();trace=[];$('res').hidden=true;$('aud').pause();build();show();renderLesson()}
-const btn=(e,d)=>{const l=last(e.id);return'<li><button data-ex="'+e.id+'" aria-pressed="'+(e===cur)+'">'+(d==null?'':'<i class="dot'+(d?' ok':'')+'"></i>')+'<span>'+e.n+(d?' <small>сделано</small>':'')+'</span><small>'+(l?l.s+' из 100':'')+'</small></button></li>'};
+ $('ctl').hidden=!!cur.hiss;
+ $('how').innerHTML='<h2>Как делать</h2>'+(canTalk?'<button id="say">Послушать объяснение</button>':'')+'<p>'+cur.w+'</p><ol>'+cur.h.map(x=>'<li>'+x+'</li>').join('')+'</ol><p><b>Частая ошибка.</b> '+cur.a+'</p>';if(canTalk)$('say').onclick=()=>speechSynthesis.speaking?hush():talk([cur.n,cur.w,...cur.h,'Частая ошибка. '+cur.a].join('. '));draw(0)}
+function pick(id){if(run)stop();cur=X[id];shift=0;UI.ex=id;keepUI();trace=[];$('res').hidden=true;$('aud').pause();build();show()}
+const btn=(e,d)=>{const l=last(e.id);return'<li><button data-ex="'+e.id+'">'+(d==null?'':'<i class="dot'+(d?' ok':'')+'"></i>')+'<span>'+e.n+(d?' <small>сделано</small>':'')+'</span><small>'+(l?l.s+' из 100':'')+'</small></button></li>'};
 function renderLesson(){
  const td=day(Date.now()),done=new Set(S.log.filter(x=>day(x.t)===td).map(x=>x.id));
- $('lvl').innerHTML=LV.map((l,i)=>'<option value="'+i+'"'+(i==level()?' selected':'')+'>'+l[0]+'</option>').join('');$('goal').textContent=LV[level()][1];
+ $('lvl').innerHTML=LV.map((l,i)=>'<option value="'+i+'"'+(i==level()?' selected':'')+'>'+l[0]+'</option>').join('');$('goal').textContent=LV[level()][1];const nx=plan().find(i=>!done.has(i));$('hi1').textContent=nx?'Урок на сегодня':'Урок пройден';$('cont').textContent=nx?(plan().some(i=>done.has(i))?'Продолжить: ':'Начать: ')+X[nx].n:'Повторить урок';$('cont').onclick=()=>open_(nx||plan()[0]);
  $('plan').innerHTML=plan().map(i=>btn(X[i],done.has(i))).join('');
  $('lib').innerHTML=[...new Set(EX.map(e=>e.g))].map(g=>'<div class="stack"><h3>'+g+'</h3><ul class="list">'+EX.filter(e=>e.g==g).map(e=>btn(e)).join('')+'</ul></div>').join('')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b){go('lesson');pick(b.dataset.ex);$('stage').scrollIntoView()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)open_(b.dataset.ex)});
+let from='lesson';function open_(i){if(UI.v!=='sing')from=UI.v;pick(i);go('sing');$('back').textContent=from=='styles'?'‹ Стили':'‹ Урок'}
+$('back').onclick=()=>go(from);
 $('play').onclick=$('again').onclick=start;
-$('next').onclick=()=>{const p=plan();pick(p[(p.indexOf(cur.id)+1)%p.length]);$('stage').scrollIntoView()};
+$('next').onclick=()=>{const p=plan();const td=day(Date.now()),d=new Set(S.log.filter(x=>day(x.t)===td).map(x=>x.id)),n=p.find(i=>!d.has(i)&&i!==cur.id);if(!n){from='lesson';return go('lesson')}open_(n)};
 const mv=d=>{if(run)stop();shift=Math.max(-12,Math.min(12,shift+d));trace=[];build();draw(0);setHint('Первая нота: '+full(TL.notes[0].m))};$('dn').onclick=()=>mv(-1);$('up').onclick=()=>mv(1);
-$('slow').onchange=()=>{if(run)stop();build();draw(0)};
+$('slow').onclick=()=>{if(run)stop();slow=!slow;$('slow').setAttribute('aria-pressed',slow);trace=[];build();draw(0)};
 $('lvl').onchange=e=>{S.lvl=+e.target.value;S.lt=Date.now();save();renderLesson()};
 
 /* ---------- диапазон ---------- */
@@ -307,7 +303,7 @@ $('lo').onchange=$('hi').onchange=()=>{let a=+$('lo').value,b=+$('hi').value;if(
 function stopMeas(ok){if(!meas)return;const m=meas;meas=null;release();$('meas').textContent='Измерить';$('mcancel').hidden=true;
  if(ok){if(m.hi-m.lo>=7){setR(m.lo,m.hi);$('rtxt').textContent='Сохранено. Повторяй замер раз в неделю после разогрева. Диапазон обычно растёт месяцами, а не днями.'}else $('rtxt').textContent='Услышал слишком мало разных нот, поэтому замер не сохранён. Попробуй ещё раз и пройди от низа до верха.'}
  renderVoice()}
-$('meas').onclick=async()=>{if(meas)return stopMeas(true);if(starting)return;starting=true;if(run)stop();try{await audio()}catch(e){$('rtxt').textContent=micErr(e);starting=false;return}starting=false;if(UI.v!=='voice'){release();return}
+$('meas').onclick=async()=>{if(meas)return stopMeas(true);if(starting)return;starting=true;if(run)stop();try{await audio()}catch(e){$('rtxt').textContent=micErr(e);starting=false;return}starting=false;if(UI.v!=='voice'){release();return}awake(true);
  meas={lo:null,hi:null,h:[],c:null};$('meas').textContent='Готово, сохранить';$('mcancel').hidden=false;$('rtxt').textContent='Слушаю. Сначала вниз, потом вверх. Останавливайся на каждой ноте.';requestAnimationFrame(mt)};
 $('mcancel').onclick=()=>stopMeas();
 function mt(){if(!meas)return;const t=ac.currentTime,p=hear();if(p.m==null)meas.h=[];else{meas.h.push([t,p.m]);meas.h=meas.h.filter(x=>x[0]>t-.5);
@@ -316,43 +312,36 @@ function mt(){if(!meas)return;const t=ac.currentTime,p=hear();if(p.m==null)meas.
  $('rng').textContent=meas.lo==null?(p.m==null?'Пой «а»':nm(p.m)):nm(meas.lo)+' – '+nm(meas.hi);requestAnimationFrame(mt)}
 
 /* ---------- стили ---------- */
-$('styles').innerHTML=ART.map(a=>'<section class="band art two"><div class="stack"><h2>'+a.n+'</h2><p>'+a.t+'</p><p><b>Послушай:</b> '+a.s+'</p></div><div class="stack"><h3>На что обращать внимание</h3><ul>'+a.l.map(x=>'<li>'+x+'</li>').join('')+'</ul><h3>Упражнения</h3><div class="row">'+a.e.map(i=>'<button data-ex="'+i+'">'+X[i].n+'</button>').join('')+'</div></div></section>').join('')+'<section class="band soft stack"><h2>Как учиться у них и найти свой голос</h2><p>Тембр у каждого свой, и полностью стать чужим голосом нельзя. Приёмы выучить можно. Возьми одну фразу из песни, послушай десять раз, запиши себя на телефон и сравни только одну вещь: начало ноты, скольжение или ритм. Потом спой ту же фразу по-своему.</p></section>';
+$('styles').innerHTML='<section class="hero"><h1>Стили</h1></section>'+ART.map((a,i)=>'<section class="band stack'+(i==1?' soft':'')+'"><div class="stack"><h2>'+a.n+'</h2><p>'+a.t+'</p><p><b>Послушай:</b> '+a.s+'</p></div><div class="stack"><h3>На что обращать внимание</h3><ul>'+a.l.map(x=>'<li>'+x+'</li>').join('')+'</ul><h3>Упражнения</h3><div class="row">'+a.e.map(i=>'<button data-ex="'+i+'">'+X[i].n+'</button>').join('')+'</div></div></section>').join('')+'<section class="band soft stack"><h2>Как учиться у них и найти свой голос</h2><p>Тембр у каждого свой, и полностью стать чужим голосом нельзя. Приёмы выучить можно. Возьми одну фразу из песни, послушай десять раз, запиши себя на диктофон и сравни только одну вещь: начало ноты, скольжение или ритм. Потом спой ту же фразу по-своему.</p></section>';
 
 /* ---------- учитель ---------- */
-let sample=null,tts=null,ab=null,ready=false;
-const SYS='Ты опытный преподаватель эстрадного вокала внутри приложения «Вокальная студия». Ученик начинающий, мечтает петь в духе Чонгука, The Weeknd и Майкла Джексона. Отвечай по-русски, просто, тепло и честно, на «ты», не предполагай пол ученика. Обычный текст без markdown, до 170 слов, если не просят подробнее. Структура: вероятная причина, одно-два конкретных упражнения с числом повторов, какое ощущение искать. Ссылайся на упражнения приложения по названиям. Звук ты НЕ слышишь: у тебя есть только измерения, не делай вид, что слышал голос; при нехватке данных задай один вопрос. Не обещай сроков и чужого тембра. Боль, кровь, потеря голоса или хрипота дольше 2-3 недель: прекратить пение и идти к ЛОРу или фониатру. Полные тексты песен не приводи. Упражнения: '+EX.map(e=>e.n+' ('+e.g+')').join('; ');
-const ctx=()=>'Данные ученика: диапазон '+(S.range?full(S.range.lo)+' – '+full(S.range.hi):'не измерен')+'; этап «'+LV[level()][0]+'»; дней занятий '+days()+'; последние результаты: '+(S.log.slice(-15).map(x=>day(x.t)+' '+(X[x.id]?.n||x.id)+': '+x.s+'/100'+(x.c!=null?', среднее отклонение '+x.c+' центов':'')+(x.bad?', трудные ноты '+x.bad.map(nm).join(' '):'')+(x.vib!=null?', вибрато '+x.vib+' Гц':'')).join('; ')||'пока нет');
-function bubble(m){const d=document.createElement('div');d.className='msg'+(m.r=='u'?' u':'');d.textContent=m.x;if(m.r!='u'&&tts&&m.t)d.append(talkBtn(m.x));return d}
-function talkBtn(x){const b=document.createElement('button');b.textContent='Озвучить';b.onclick=async()=>{if(b.dataset.on){stopTalk();return}b.dataset.on=1;b.textContent='Остановить';try{await tts.speak(x.slice(0,2000),{language:'ru'})}catch(e){if(e?.code=='not_granted')$('tmsg').textContent='Озвучка отключена.'}delete b.dataset.on;b.textContent='Озвучить'};return b}
-function stopTalk(){try{tts?.stop()}catch{}}
-function renderChat(){$('log').replaceChildren(...(S.chat.length?S.chat:[{r:'a',x:'Привет! Начнём с двух вещей: измерь диапазон во вкладке «Мой голос» и пройди первый урок. Потом спроси меня, что улучшить, или просто расскажи, что не получается.'}]).map(bubble))}
-async function ask(q){
- q=q.trim();if(!q||ab)return;if(!sample){$('tmsg').textContent=ready?'Учитель доступен, когда страница открыта по ссылке claude.ai и ты в своём аккаунте. Упражнения работают и без него.':'Учитель ещё подключается, попробуй через пару секунд.';$('q').value=q;return}
- S.chat.push({t:Date.now(),r:'u',x:q});save();$('q').value='';UI.draft='';keepUI();renderChat();
- const d=bubble({r:'a',x:'Думаю…'});$('log').append(d);d.scrollIntoView({block:'nearest'});ab=new AbortController();$('send').textContent='Стоп';$('tmsg').textContent='';
- const H=S.chat.slice(-11).map(m=>({role:m.r=='u'?'user':'assistant',content:m.x}));while(H[0].role!='user')H.shift();
- const ms=[];for(const m of H)ms.at(-1)?.role==m.role?ms.at(-1).content+='\n\n'+m.content:ms.push(m);ms[0].content=SYS+'\n\n'+ctx()+'\n\nРазговор начинается.\n\n'+ms[0].content;
- let txt='';try{const r=await sample(ms,{signal:ab.signal,cache:false,onText:o=>{txt=o.text;d.textContent=txt}});txt=r.text}
- catch(e){txt=e?.text||'';if(!ab.signal.aborted)$('tmsg').textContent=e?.code=='rate_limited'?'Слишком много запросов. Подожди немного и спроси снова.':e?.code=='not_granted'?'Нужно разрешить странице обращаться к Claude.':'Ответ не пришёл. Попробуй ещё раз.';if(!txt)$('q').value=q}
- if(txt){S.chat.push({t:Date.now(),r:'a',x:txt});S.chat=S.chat.slice(-40)}else S.chat.pop();
- save();ab=null;$('send').textContent='Спросить';renderChat();$('log').lastChild.scrollIntoView({block:'nearest'})}
-$('ask').onsubmit=e=>{e.preventDefault();ab?ab.abort():ask($('q').value)};
+const FAQ=[
+['Сжимается горло на высоких нотах','Ты поднимаешь наверх грудной голос и толкаешь его силой. Сделай пять повторов «Гуг» через октаву вполовину тише обычного. Если шея напрягается, нажми «Ниже» два раза. Ищи ощущение, что верхняя нота маленькая и лёгкая.'],
+['Голос срывается посередине','Это переход между грудным и головным голосом, он есть у всех. Каждый день делай сирену на октаву: у места слома становись тише и замедляйся. Сначала щелчок будет мягче, потом исчезнет.'],
+['Низкие ноты не слышны','Не дави подбородком и не выпускай лишний воздух. Скажи фразу обычным голосом, потом спой её на той же высоте. Делай «Мягкий спуск» утром: после сна низ звучит лучше.'],
+['Не попадаю в ноты','Сначала слушай и пропевай про себя, потом вслух. Включи «Медленно», начни с «Ровной длинной ноты», затем «Интервалы». Смотри на линию: ниже полосы нужно больше опоры, выше полосы нужно меньше давления.'],
+['Не хватает дыхания','Чаще всего воздух уходит в первую секунду. Вдыхай в живот и бока, начинай фразу тише и делай «Ровный выдох на с» перед каждым занятием.'],
+['Нет вибрато','Вибрато приходит, когда звук ровный, а горло свободное. Добейся 80 очков на длинной ноте, потом переходи к упражнению с вибрато. Не тряси челюстью.'],
+['Слабый или писклявый фальцет','Начни с «ху», как сова, с лёгким воздухом. Когда звук устойчив, убирай воздух понемногу. Пой фальцет через день, если голос устаёт.'],
+['Голос охрип или болит','Сегодня больше не пой и не шепчи, шёпот тоже нагружает связки. Пей воду. Если хрипота держится дольше двух-трёх недель, есть кровь или голос пропал внезапно, иди к ЛОРу или фониатру.']];
+$('faq').innerHTML=FAQ.map(x=>'<details><summary>'+x[0]+'</summary><p>'+x[1]+'</p></details>').join('');
+const brief=q=>'Ты мой преподаватель эстрадного вокала. Я начинающий певец, люблю манеру Чонгука, The Weeknd и Майкла Джексона. Отвечай просто: причина, 1–2 упражнения, какое ощущение искать. Мой голос ты не слышишь, есть только замеры.\nДиапазон: '+(S.range?full(S.range.lo)+' – '+full(S.range.hi):'не измерен')+'. Этап: '+LV[level()][0]+'. Дней занятий: '+days()+'.\nОценки: '+(S.log.slice(-6).map(x=>(X[x.id]?.n||x.id)+' '+x.s+'/100'+(x.c!=null?' ('+(x.c>0?'+':'')+x.c+' центов)':'')+(x.bad?', трудно: '+x.bad.map(nm).join(' '):'')).join('; ')||'пока нет')+'.\n\nВопрос: '+q;
+const Q=()=>$('q').value.trim()||'Разбери мои результаты и скажи, что делать дальше.';
+$('send').onclick=()=>{const a=document.createElement('a');a.href='https://claude.ai/new?q='+encodeURIComponent(brief(Q()));a.target='_blank';a.rel='noopener';a.click();$('tmsg').textContent='Если вопрос в Claude не появился, скопируй его кнопкой ниже и вставь.'};
+$('copy').onclick=()=>navigator.clipboard.writeText(brief(Q())).then(()=>$('tmsg').textContent='Скопировано. Открой Claude и вставь.',()=>$('tmsg').textContent='Не удалось скопировать.');
 $('q').value=UI.draft;$('q').oninput=()=>{UI.draft=$('q').value;keepUI()};
-$('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing&&innerWidth>760){e.preventDefault();if(!ab)ask($('q').value)}};
-const QK=['Разбери мои результаты','Как взять высокую ноту без крика?','Как петь ниже?','Составь план на неделю'];$('quick').innerHTML=QK.map(x=>'<button>'+x+'</button>').join('');$('quick').onclick=e=>{if(e.target.tagName=='BUTTON')ask(e.target.textContent)};
-$('review').onclick=()=>{const l=last(cur.id);go('teacher');ask('Разбери упражнение «'+cur.n+'»: '+l.s+' из 100. '+$('verdict').textContent+' Что исправить в первую очередь?')};
+$('quick').innerHTML=['Разбери мои результаты','Как взять верх без крика?','Составь план на неделю'].map(x=>'<button>'+x+'</button>').join('');
+const setQ=x=>{$('q').value=UI.draft=x;keepUI()};$('quick').onclick=e=>{if(e.target.tagName=='BUTTON')setQ(e.target.textContent)};
+$('review').onclick=()=>{const l=last(cur.id);setQ('Разбери упражнение «'+cur.n+'»: '+l.s+' из 100. '+$('verdict').textContent+' Что исправить в первую очередь?');go('teacher')};
 
 /* ---------- запуск ---------- */
-function go(v){if(v!=='lesson'&&run)stop();if(v!=='voice')stopMeas();if(v!=='teacher')stopTalk();UI.v=v;keepUI();for(const i of['lesson','voice','styles','teacher'])$(i).hidden=i!==v;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));v=='voice'?renderVoice():v=='teacher'?renderChat():v=='lesson'&&(renderLesson(),run||draw(0))}
-$('nav').onclick=e=>{const v=e.target.dataset.v;if(v){go(v);scrollTo(0,0)}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(run)stop();stopMeas()}});
-const ro=new ResizeObserver(()=>{if(!run)draw(0)});ro.observe(cv);document.fonts?.ready.then(()=>run||draw(0));
-build();show();go(['lesson','voice','styles','teacher'].includes(UI.v)?UI.v:'lesson');
-if(window.claude?.use){
- claude.use('sample').then(s=>{sample=s;ready=true}).catch(()=>ready=true);
- claude.use('tts').then(t=>{tts=t;if(t&&UI.v=='teacher'&&!ab)renderChat()}).catch(()=>{});
- (async()=>{const[db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;ref=db.doc('data/users/'+id+'/state');
-  const s=await ref.get();if(s.exists)S=merge(S,JSON.parse(s.data().json));if(S.log.length||S.range||S.chat.length)save();
-  if(!run&&!meas&&!ab){build();go(UI.v)}})().catch(()=>{})
-}else ready=true;
+const VS=['lesson','sing','voice','styles','teacher'];
+function go(v){if(v!=='sing'){if(run)stop();$('aud').pause()}if(v!=='voice')stopMeas();hush();UI.v=v;keepUI();for(const i of VS)$(i).hidden=i!==v;$('tabs').hidden=v=='sing';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));scrollTo(0,0);v=='voice'?renderVoice():v=='lesson'?renderLesson():v=='sing'&&draw(0)}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(run)stop();stopMeas();hush();release()}else if(UI.v=='lesson')renderLesson()});
+const ro=new ResizeObserver(()=>{if(!run&&$('res').hidden)draw(0)});ro.observe(cv);document.fonts?.ready.then(()=>run||draw(0));
+$('inst').hidden=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+build();show();go(VS.includes(UI.v)&&UI.v!=='sing'?UI.v:'lesson');
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script></body></html>
