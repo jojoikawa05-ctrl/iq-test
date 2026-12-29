@@ -218,11 +218,33 @@ class Idol(Actor):
         m = {"Fcl_MTH_Fun": max(0, smile), "Fcl_MTH_Sorrow": max(0, -smile), "Fcl_MTH_A": open, "Fcl_MTH_O": O, "Fcl_MTH_E": E, "Fcl_EYE_Close": max(blink, lid), "Fcl_BRW_Surprised": max(0, brow), "Fcl_BRW_Angry": angry, "Fcl_EYE_Angry": angry * .7, "Fcl_BRW_Sorrow": sad, "Fcl_EYE_Sorrow": sad * .7, "Fcl_EYE_Surprised": wide, "Fcl_EYE_Joy": joy, "Fcl_BRW_Joy": joy, "Fcl_MTH_Joy": k.get("laugh", 0)}
         m.update({a: b for a, b in k.items() if a.startswith("Fcl")}); s.m = {a: b for a, b in m.items() if abs(b) > 1e-3}; s.eye = gaze; return s
     def reset(s): super().reset(); s.stretch = {}
+    WR = dict(sup=(-8, 168), flex=(-58, 62), dev=(-18, 30)) # what a human forearm and wrist can do, degrees
+    def arm_to(s, q, target, w=1., pole=None, palm=None, up=None):
+        """Arm like a real one: the elbow is a hinge, the palm turns by rolling the forearm, the wrist only bends within WR. up = direction of the fingers."""
+        sd = 1 if q == "Left" else -1; U, F, Hn = q + "Arm", q + "ForeArm", q + "Hand"; a = s.pos[U]; t = s.pos[Hn].lerp(V(target), w); l1 = (s.rest[F].translation - s.rest[U].translation).length * s.scl(U); l2 = (s.rest[Hn].translation - s.rest[F].translation).length * s.scl(F); h0 = s.g[Hn].copy()
+        d = t - a; L = max(min(d.length, (l1 + l2) * .985), abs(l1 - l2) + .02); u = d.normalized(); c = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); pl = V(pole) if pole else V((sd * .55, .45, -1)); pl = (pl - u * pl.dot(u)).normalized(); e = a + u * (l1 * c) + pl * (l1 * math.sqrt(max(0, 1 - c * c))); h = a + u * L; N = pl.cross(u).normalized()
+        for n, p0, p1 in ((U, a, e), (F, e, h)):
+            x = (p1 - p0).normalized() * sd; z = -N * sd; y = z.cross(x); g = Matrix((x, y, z)).transposed().to_quaternion(); cur = s.g[n]
+            if w < .999: v = (cur @ V((sd, 0, 0))).rotation_difference(x * sd) @ cur; g = v.slerp(g, w)
+            s._down(n, g @ cur.inverted())
+        fi = s.g[F].inverted(); ax = (h - e).normalized(); fd = V(up).normalized() if up is not None else ax; pn = V(palm) if palm is not None else s.g[Hn] @ V((0, 0, -1)); pn = pn - fd * pn.dot(fd); pn = pn.normalized() if pn.length > 1e-3 else s.g[F] @ V((0, 0, -1)); p = fi @ (fd.rotation_difference(ax) @ pn); su = -math.degrees(math.atan2(p.y, -p.z)); su = (su + 100) % 360 - 100; cl = lambda v, k: max(s.WR[k][0], min(s.WR[k][1], v)); su = cl(su, "sup")
+        f = Q((1, 0, 0), rad(su)) @ (fi @ fd); fx = cl(math.degrees(math.atan2(-f.z, sd * f.x)), "flex"); dv = cl(math.degrees(math.asin(max(-1, min(1, f.y)))), "dev"); g = s.g[F] @ Q((1, 0, 0), rad(-su)) @ Q((0, 1, 0), sd * rad(fx)) @ Q((0, 0, 1), sd * rad(dv)); s.wrist = getattr(s, "wrist", {}); s.wrist[q] = (su, fx, dv, math.degrees((g @ V((0, 0, -1))).angle(pn)))
+        cur = s.g[Hn]; s._down(Hn, cur.slerp(g, w) @ cur.inverted()); return s
+    def rolls(s):
+        """Share the roll of a limb along its whole length, so skin and sleeves never wring at one joint."""
+        if not hasattr(s, "seg"):
+            s.seg = []
+            for n in ("LeftArm", "LeftForeArm", "RightArm", "RightForeArm"):
+                b = s.bi[n]; vi, k = np.nonzero((s.I == b) & (s.W > 0)); d = s.bp[s.bi[CH[n]]] - s.bp[b]; L = np.linalg.norm(d); s.seg.append((n, vi, k, np.clip((s.v0[vi] - s.bp[b]) @ (d / L) / L, 0, 1)))
+        out = []
+        for n, vi, k, t in s.seg:
+            fore = n.endswith("ForeArm"); a = s.g[PAR[n] if not fore else n]; b = s.g[n if not fore else CH[n]]; r = a.inverted() @ b; tw = math.degrees(2 * math.atan2(r.x, r.w)); tw = (tw + 260) % 360 - 260 if fore else (tw + 180) % 360 - 180; an = np.radians(tw * (t if fore else t - 1)); R = np.zeros((len(vi), 3, 3)); R[:, 0, 0] = 1; R[:, 1, 1] = R[:, 2, 2] = np.cos(an); R[:, 2, 1] = np.sin(an); R[:, 1, 2] = -np.sin(an); out.append((s.bi[n], vi, k, R))
+        return out
     def fingers(s, q, *a, **k):
         """Start from an open hand, whatever the clip did."""
         for n in ORDER:
             if n.startswith(q + "Hand") and n != q + "Hand": s.g[n] = s.g[q + "Hand"].copy()
-        return super().fingers(q, *a, **k)
+        super().fingers(q, *a, **k); sd = 1 if q == "Left" else -1; s._down(q + "HandThumb1", Q(s.g[q + "Hand"] @ V((0, 0, 1)), sd * rad(k.get("tuck", 14)))); return s
     def globals(s, dt):
         nb = len(s.B); R = np.zeros((nb, 3, 3)); T = np.zeros((nb, 3)); sc = np.array(s.root.scale)[0]; Wm = np.array(Euler(s.root.rotation_euler).to_matrix()); W0 = np.array(s.root.location); dy = {i: (d, l, k) for i, d, l, k in s.dyn}; mv = (W0 - s.w0) * .85 if dt is not None and hasattr(s, 'w0') else np.zeros(3); s.w0 = W0
         for i, n in enumerate(ORDER): R[i] = np.array(s.g[n].to_matrix()); T[i] = s.pos[n]
@@ -245,7 +267,9 @@ class Idol(Actor):
         v = s.v0.copy()
         for k, w in s.m.items():
             if k in s.morph: I, d = s.morph[k]; np.add.at(v, I, d * w)
-        t = T - np.einsum("bij,bj->bi", R, s.bp); RW = (R[s.I] * s.W[..., None, None]).sum(1); v = np.einsum("nij,nj->ni", RW, v) + (t[s.I] * s.W[..., None]).sum(1); n = np.einsum("nij,nj->ni", RW, s.n0); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); v = s.after(v) if hasattr(s, "after") else v
+        t = T - np.einsum("bij,bj->bi", R, s.bp); RS = R[s.I]; TS = t[s.I]
+        for b, vi, k, Rx in s.rolls(): m = R[b] @ Rx; RS[vi, k] = m; TS[vi, k] = T[b] - m @ s.bp[b]
+        RW = (RS * s.W[..., None, None]).sum(1); v = np.einsum("nij,nj->ni", RW, v) + (TS * s.W[..., None]).sum(1); n = np.einsum("nij,nj->ni", RW, s.n0); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); v = s.after(v) if hasattr(s, "after") else v
         if s.ink:
             c = bpy.context.scene.camera; w = .003
             if c: dist = max(.3, (c.matrix_basis.translation - s.root.location - V((0, 0, s.pos["Head"].z * scale * .8))).length); w = s.px * dist * 36 / c.data.lens / 1920 / scale
