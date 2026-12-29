@@ -107,6 +107,10 @@ class Tower:
 HOLD = lambda x=.20, z=.285: dict(handL=("Head", (x, -.05, z), (1, -.1, -.35), (-1, .1, .1), .12, .3, (-.1, -.1, 1)), handR=("Head", (-x, -.05, z), (-1, -.1, -.35), (1, .1, .1), .12, .3, (.1, -.1, 1)))
 CARRY = dict(handL=("Head", (.17, -.30, -.30), (1, .4, -.6), (-1, 0, .25), .15, .2, (0, -1, .2)), handR=("Head", (-.17, -.30, -.30), (-1, .4, -.6), (1, 0, .25), .15, .2, (0, -1, .2)))
 def pile(n, seed=1): L = ["box", "books", "case", "pizza", "big", "wheel", "ball", "books", "box", "pizza", "case", "big", "books", "pizza", "box"]; return (L * 3)[:n]
+def soft():
+    """Focus follows the actor while the camera moves; the background blurs only up close."""
+    d = (bpy.context.scene.camera.location - V((0, -10, 1.4))).length; return (d, 9 * min(1, max(0, (6.5 - d) / 4)))
+def blur(foc): return (foc if foc[1] > .5 else None) if isinstance(foc, tuple) else s1.blur(foc)
 DUSK = dict(sky=("#5A55C8", "#FFB58A"), sun=(62, 0, -48))
 def dusk():
     """The same schoolyard at sunset, moved so that the sky opens on one side."""
@@ -141,7 +145,7 @@ def gym_floor(): ring = s1.gym(); ring.location = (.28, .9, 3.05); ring.scale = 
 def trail(y=-10): [bx((x, y0, .02), (.9, .07, .01), flat("#F9E6C6", "none"), False) for x, y0 in ((-2, y - 1), (1.6, y - 1.6), (3, y + .4))]
 def carry():
     dusk(); s0 = AT["carry"]; L = D_["carry"]; k = actor("kai", "carry", [dict(sad=.8, smile=-.4, gy=-.2, pitch=5, lean=3, crouch=.05, hx=-.05, **HOLD()), (s0 + L * .28, dict(hx=.05, roll=4)), (s0 + L * .52, dict(gx=-.6, yaw=-14, hx=-.03, roll=-3)), (s0 + L * .66, dict(gx=.6, yaw=12)), (s0 + L * .84, dict(gx=0, yaw=0, gy=-.6, pitch=14, sad=1, smile=-.6, lid=.15, roll=4))], (0, -10, 0), -4); T = Tower(k, pile(19) + ["cat"], [], .7); n = LEN["carry"]; hz = k.a.rest["Head"].translation.z
-    def f(t, dt): k.step(t, dt); T.step(t); u = ez(seg(t, .3, n)); cam((lerp(1.0, -.12, u), lerp(-19.6, -12.05, u), lerp(1.5, hz + .02, u)), (0, -10, lerp(3.1, hz + .03, u)), lerp(38, 46, u), roll=lerp(-4, 0, u)); return 99 if u < .5 else 2.2
+    def f(t, dt): k.step(t, dt); T.step(t); u = ez(seg(t, .3, n)); cam((lerp(1.0, -.12, u), lerp(-19.6, -12.05, u), lerp(1.5, hz + .02, u)), (0, -10, lerp(3.1, hz + .03, u)), lerp(38, 46, u), roll=lerp(-4, 0, u)); return soft()
     return f
 def ok():
     dusk(); s0 = AT["ok"]; L = D_["ok"]; n = LEN["ok"]; m = actor("mina", "ok", [dict(sad=.6, wide=.3, pitch=-10, gy=.4, smile=0, handL=POCK["L"], handR=FACE(-.07, -.10, -.14, .4)), (s0 + L * .4, dict(gy=0, sad=1, lean=7, roll=7, brow=.4, handR=OPENH(-.18, -.22))), (s0 + L, dict(roll=4, wide=.4))], (0, -10, 0), 14, 3); hz = m.a.rest["Head"].translation.z
@@ -149,7 +153,7 @@ def ok():
     return f
 def lie_():
     dusk(); y0, e0 = AT["y5"], AT["even"]; n = LEN["lie"]; k = actor("kai", "lie", [dict(sad=1, smile=-.5, gx=-.3, wide=.3, pitch=6, **HOLD()), (y0 - .06, dict(smile=1, brow=.8, joy=.55, pitch=0, gx=-.1, roll=6, shrug=.3)), (y0 + D_["y5"] + .30, dict(joy=0, smile=.7, sad=1, wide=.2, roll=3)), (e0 + .5, dict(smile=-.2, gy=-.3, roll=0, E=.2)), (e0 + 1.1, dict(gy=-.6, smile=-.7, pitch=13, lid=.15, E=0))], (0, -10, 0), -6); T = Tower(k, pile(7), [], .6); hz = k.a.rest["Head"].translation.z; D = Drop()
-    def f(t, dt): k.step(t, dt); T.step(t); a = k.a; u = ez(t / n); W = Euler((0, 0, rad(-6))).to_matrix(); g = seg(t, e0 + .55, e0 + 1.5); hp = V(k.at) + W @ (a.pos["Head"] + a.g["Head"] @ V((.045, -.110 + .012 * g, .063 - .050 * g))); cam((-.14, lerp(-12.05, -11.55, u), hz + .04), (0, -10, hz + .05), 46, roll=lerp(-2, 1, u)); D(hp, ez(seg(t, e0 + .55, e0 + .75)), .013); return 1.8
+    def f(t, dt): k.step(t, dt); T.step(t); a = k.a; u = ez(t / n); W = Euler((0, 0, rad(-6))).to_matrix(); g = seg(t, e0 + .55, e0 + 1.5); hp = V(k.at) + W @ (a.pos["Head"] + a.g["Head"] @ V((.045, -.110 + .012 * g, .040 - .034 * g))); cam((-.14, lerp(-12.05, -11.55, u), hz + .04), (0, -10, hz + .05), 46, roll=lerp(-2, 1, u)); D(hp, ez(seg(t, e0 + .55, e0 + .75)), .013); return 1.8
     return f
 def wait():
     dusk(); s0 = AT["wait"]; L = D_["wait"]; n = LEN["wait"]; m = actor("mina", "wait", [dict(sad=.5, pitch=8, gy=-.4, handL=POCK["L"], handR=FACE(-.05, -.09, -.13, .5)), (s0 - .06, dict(wide=1, brow=1, sad=0, pitch=-6, gy=0, noblink=1, handR=OPENH(-.24, -.10))), (s0 + L * .36, dict(lean=9, roll=6, wide=.5, sad=.3, handR=OPENH(-.20, -.20))), (s0 + L * .8, dict(smile=.4, brow=.7))], (0, -10, 0), 12, 3); hz = m.a.rest["Head"].translation.z
@@ -160,7 +164,7 @@ def stop():
     def f(t, dt):
         k.step(t, dt); S_(t)
         if t >= t1 and not T.free and dt: T.step(t); T.drop(t)
-        T.step(t); g = ez(seg(t, t1 - .10, t1 + .30)); u = t / n; j = sum(shake(t, t1 + q, .03, 7) for q in (0, .5, .8)); cam((lerp(-.14, .3, g) + j * sin(t * 77), lerp(-11.9, -15.8, g), lerp(hz + .03, .9, g) + j * cos(t * 90)), (0, -10, lerp(hz + .06, 1.62, g)), lerp(46, 40, g), roll=lerp(-3, 3, u)); return 99 if g > .3 else 1.8
+        T.step(t); g = ez(seg(t, t1 - .10, t1 + .30)); u = t / n; j = sum(shake(t, t1 + q, .03, 7) for q in (0, .5, .8)); cam((lerp(-.14, .3, g) + j * sin(t * 77), lerp(-11.9, -15.8, g), lerp(hz + .03, .9, g) + j * cos(t * 90)), (0, -10, lerp(hz + .06, 1.62, g)), lerp(46, 40, g), roll=lerp(-3, 3, u)); return soft()
     return f
 def end():
     dusk(); o0, y0 = AT["over"], AT["y7"]; t1 = LAND["end"][0]; e = y0 + D_["y7"]; k = actor("kai", "end", [dict(smile=.8, brow=.3, **POCKS), (y0 - .05, dict(joy=.8, laugh=.4, roll=6, pitch=-4, handR=OPENH(-.26, -.05))), (e + .22, dict(joy=0, laugh=0, smile=.0, wide=1, brow=1, roll=0, noblink=1, handR=POCK["R"])), (e + .50, dict(gx=.75, gy=.1, yaw=26)), (t1, dict(crouch=.10, wince=1, E=.8, yaw=8, gx=0)), (t1 + .22, dict(crouch=.02, wince=0, wide=.2, lid=.35, E=0, smile=-.5, sad=.4, gx=.6, yaw=24))], (.38, -9.98, 0), -42); m = actor("mina", "end", [dict(smile=.7, brow=.4, pitch=-2, **BACKS), (o0 + .5, dict(roll=7, lean=6)), (e, dict(joy=.6, smile=.9)), (e + .34, dict(joy=0, smile=0, wide=1, brow=1, roll=0, lean=0, O=.25, noblink=1)), (e + .58, dict(gx=-.75, yaw=-26)), (t1 + .06, dict(gx=.2, yaw=4, lean=-8, O=.6, pitch=-8, **OPEN(.27, -.20)))], (-.38, -10, 0), 44, 3); T = Tower(k, [], [("box", t1, None)]); n = LEN["end"]; ex = [("big", (-1.0, -9.0, 0), 0, .4), ("case", (1.05, -9.1, 0), 0, -.3), ("books", (-.60, -9.2, 0), 0, .9), ("ball", (.93, -10.4, 0), 0, 0), ("cat", (-.92, -10.5, 0), 0, .5), ("pizza", (.35, -8.9, 0), 0, .7)]; th = [(Thing(q), p, a, z) for q, p, a, z in ex]; [o.put(p, 0, a, z) for o, p, a, z in th]
@@ -173,7 +177,7 @@ if __name__ == "__main__":
         f = shot(a[2], (432, 768), 8); c = -1; os.makedirs(a[3], exist_ok=True)
         for t in map(float, a[4:]):
             while c < round(t * FPS): c += 1; foc = f(c / FPS, 1)
-            stage.shoot_cel(os.path.join(a[3], "%s_%.2f.png" % (a[2], t)), s1.blur(foc))
+            stage.shoot_cel(os.path.join(a[3], "%s_%.2f.png" % (a[2], t)), blur(foc))
     else:
         i, n, out = int(a[2]), int(a[3]), a[4]; os.makedirs(out, exist_ok=True); only = a[5:]
         for name, d, _ in SH:
@@ -183,4 +187,4 @@ if __name__ == "__main__":
             f = shot(name)
             for j in range(todo[-1] + 1):
                 foc = f(j / FPS, 1)
-                if j in todo: t = time.time(); stage.shoot_cel(os.path.join(out, "f%04d.png" % (k0 + j)), s1.blur(foc)); print("frame", k0 + j, round(time.time() - t, 1), flush=True)
+                if j in todo: t = time.time(); stage.shoot_cel(os.path.join(out, "f%04d.png" % (k0 + j)), blur(foc)); print("frame", k0 + j, round(time.time() - t, 1), flush=True)
