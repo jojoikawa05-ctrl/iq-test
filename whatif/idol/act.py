@@ -4,7 +4,7 @@ DT = 1 / 24
 F = dict(gx=(9, .9), gy=(9, .9), yaw=(2.3, .62), pitch=(2.6, .6), roll=(2.1, .6), twist=(1.5, .65), lean=(1.6, .6), side=(1.3, .7), hx=(1.2, .8), crouch=(2.4, .55), shrug=(3., .6), scale=(3.4, .34))
 class Live:
     def __init__(s, idol, keys, at, yaw=0, seed=1, talk=None):
-        s.a = idol; s.at = at; s.yaw = yaw; s.r = np.random.RandomState(seed); s.x = {}; s.keys = sorted(keys, key=lambda k: k[0]); s.talk = talk; s.ph = seed * 1.7; s.blinks = []; t = .6 + s.r.rand(); 
+        s.a = idol; idol.slew = 24; idol.rolled = {}; s.at = at; s.yaw = yaw; s.r = np.random.RandomState(seed); s.x = {}; s.keys = sorted(keys, key=lambda k: k[0]); s.talk = talk; s.ph = seed * 1.7; s.blinks = []; t = .6 + s.r.rand(); 
         while t < 60: s.blinks.append(t); t += s.r.uniform(1.6, 3.6)
         s.sac = [(i * .55 + s.r.uniform(0, .3), s.r.normal(0, .035), s.r.normal(0, .025)) for i in range(120)]; g = 0
         for t, k in s.keys: # people blink when they shift their gaze

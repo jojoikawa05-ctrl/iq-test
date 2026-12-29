@@ -219,6 +219,7 @@ class Idol(Actor):
         m.update({a: b for a, b in k.items() if a.startswith("Fcl")}); s.m = {a: b for a, b in m.items() if abs(b) > 1e-3}; s.eye = gaze; return s
     def reset(s): super().reset(); s.stretch = {}
     WR = dict(sup=(-8, 168), flex=(-58, 62), dev=(-18, 30)) # what a human forearm and wrist can do, degrees
+    slew = 0
     def arm_to(s, q, target, w=1., pole=None, palm=None, up=None):
         """Arm like a real one: the elbow is a hinge, the palm turns by rolling the forearm, the wrist only bends within WR. up = direction of the fingers."""
         sd = 1 if q == "Left" else -1; U, F, Hn = q + "Arm", q + "ForeArm", q + "Hand"; a = s.pos[U]; t = s.pos[Hn].lerp(V(target), w); l1 = (s.rest[F].translation - s.rest[U].translation).length * s.scl(U); l2 = (s.rest[Hn].translation - s.rest[F].translation).length * s.scl(F); h0 = s.g[Hn].copy()
@@ -228,6 +229,7 @@ class Idol(Actor):
             if w < .999: v = (cur @ V((sd, 0, 0))).rotation_difference(x * sd) @ cur; g = v.slerp(g, w)
             s._down(n, g @ cur.inverted())
         fi = s.g[F].inverted(); ax = (h - e).normalized(); fd = V(up).normalized() if up is not None else ax; pn = V(palm) if palm is not None else s.g[Hn] @ V((0, 0, -1)); pn = pn - fd * pn.dot(fd); pn = pn.normalized() if pn.length > 1e-3 else s.g[F] @ V((0, 0, -1)); p = fi @ (fd.rotation_difference(ax) @ pn); su = -math.degrees(math.atan2(p.y, -p.z)); su = (su + 100) % 360 - 100; cl = lambda v, k: max(s.WR[k][0], min(s.WR[k][1], v)); su = cl(su, "sup")
+        if s.slew: p0 = s.rolled.get(q, su); su = p0 + max(-s.slew, min(s.slew, su - p0)); s.rolled[q] = su # a forearm needs time to roll over
         f = Q((1, 0, 0), rad(su)) @ (fi @ fd); fx = cl(math.degrees(math.atan2(-f.z, sd * f.x)), "flex"); dv = cl(math.degrees(math.asin(max(-1, min(1, f.y)))), "dev"); g = s.g[F] @ Q((1, 0, 0), rad(-su)) @ Q((0, 1, 0), sd * rad(fx)) @ Q((0, 0, 1), sd * rad(dv)); s.wrist = getattr(s, "wrist", {}); s.wrist[q] = (su, fx, dv, math.degrees((g @ V((0, 0, -1))).angle(pn)))
         cur = s.g[Hn]; s._down(Hn, cur.slerp(g, w) @ cur.inverted()); return s
     def rolls(s):
